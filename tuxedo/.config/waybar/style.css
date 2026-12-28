@@ -38,6 +38,13 @@ window#waybar {
     padding: 0 8px;
 }
 
+/* Light background: the system icon theme gives Waybar near-black tray icons */
+#tray {
+    margin: 3px 4px;
+    border-radius: 6px;
+    background-color: #cdd6f4;
+}
+
 #pulseaudio.muted,
 #network.disconnected,
 #bluetooth.off,

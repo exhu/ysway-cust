@@ -165,6 +165,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 
 - **Waybar, not swaybar.** Swaybar comes with Sway but only prints text, and its tray is limited. Waybar has ready-made volume, network, Bluetooth and battery items, click actions, and a tray where applet menus work.
 - **Bluetooth and network appear twice in the bar.** The Waybar items show status at a glance; the tray icons have the full menus, for example to choose a Wi-Fi network. To drop the first, remove `network` or `bluetooth` from `modules-right`.
+- **The tray has a light background.** The `tuxedo-breeze-dark` icon theme takes its tray icons from the light `breeze` theme. Plasma recolours them, Waybar does not, so the network and Telegram icons would be near-black on a dark bar.
 - **Waybar's `pulseaudio` module, not `wireplumber`.** Ubuntu's Waybar is built for WirePlumber 0.4 and this system runs 0.5. The `pulseaudio` module works through PipeWire regardless.
 - **Idle.** After 15 minutes the screens turn off; any input turns them back on. Nothing locks or suspends because of inactivity.
 - **Suspend.** The screen does lock when you suspend the laptop or close the lid, so it does not wake up unlocked. To change that, remove the `before-sleep` line in the Sway config.
