@@ -46,6 +46,8 @@ Run it as your normal user; it asks for your sudo password to install packages. 
 | **Applets** | | |
 | `blueman` | Bluetooth tray icon and device manager for pairing | Defaults |
 | `network-manager-gnome` | `nm-applet`, the Wi-Fi and VPN tray icon, plus a connection editor. It uses the same connections as Plasma | Defaults |
+| **Monitors** | | |
+| `wdisplays` | Visual tool to arrange monitors. Changes are temporary; see [Monitors](#monitors) | n/a |
 | **Desktop integration** | | |
 | `xdg-desktop-portal-wlr` | Screen sharing, for example in browser calls | `.config/xdg-desktop-portal/sway-portals.conf` |
 | `xdg-desktop-portal-gtk` | File dialogs for sandboxed apps such as Flatpaks | same file |
@@ -107,12 +109,29 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 |---|---|
 | `.config/sway/config` | Displays, keyboard, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
 | `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
+| `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
+| `.config/sway/scripts/print-outputs.sh` | Prints the current monitor layout as Sway config lines |
 | `.config/foot/foot.ini` | Terminal shell (fish) and font size (12). Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
 | `.config/waybar/style.css` | Bar colours and spacing |
 | `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
 
-The laptop screen uses 200% scale, as in Plasma. External monitors are placed automatically. To arrange them, find their names with `swaymsg -t get_outputs` and add a line such as `output DP-6 position 1440 0` to the Sway config.
+### Monitors
+
+The laptop screen uses 200% scale, as in Plasma. It turns off when you connect an external monitor and back on when you disconnect the last one; its windows move to the screen that is on. This is done by `auto-laptop-screen.sh`, which runs in the background. To use both screens at once, stop it with `pkill -f auto-laptop-screen.sh` and run `swaymsg output eDP-1 enable`; it starts again when you reload Sway or log in. To always use both, remove its `exec_always` line from the Sway config.
+
+External monitors are placed automatically. To arrange them yourself:
+
+1. Open `wdisplays` from the app menu, arrange the monitors and click Apply. This lasts until you reload Sway or log out.
+2. Before reloading, print the layout as config lines:
+
+   ```sh
+   ~/.config/sway/scripts/print-outputs.sh
+   ```
+
+3. Paste the lines into the "Displays" section of `.config/sway/config`, below the existing `output` lines, and reload with Super+Shift+C.
+
+Monitors that are off, such as the laptop screen while an external monitor is in use, are not saved.
 
 ### Changes outside the repo, to keep Plasma as it was
 
@@ -147,7 +166,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 - **Waybar's `pulseaudio` module, not `wireplumber`.** Ubuntu's Waybar is built for WirePlumber 0.4 and this system runs 0.5. The `pulseaudio` module works through PipeWire regardless.
 - **Idle.** After 15 minutes the screens turn off; any input turns them back on. Nothing locks or suspends because of inactivity.
 - **Suspend.** The screen does lock when you suspend the laptop or close the lid, so it does not wake up unlocked. To change that, remove the `before-sleep` line in the Sway config.
-- **Lid.** Closing it turns off the laptop screen. With an external monitor you can keep working; without one, the laptop suspends.
+- **Lid.** With an external monitor, the laptop screen is off anyway, so you can close the lid and keep working. Without one, closing the lid suspends the laptop.
 
 ## Troubleshooting
 
@@ -170,7 +189,7 @@ ls -d ~/.config/*.bak-* ~/.config/xdg-desktop-portal/*.bak-*
 # Uninstall what only Sway needs
 sudo apt remove sway swaybg swayidle swaylock foot waybar fuzzel mako-notifier \
     grim slurp wl-clipboard brightnessctl brightness-udev playerctl pavucontrol blueman \
-    network-manager-gnome xdg-desktop-portal-wlr libnotify-bin
+    network-manager-gnome xdg-desktop-portal-wlr libnotify-bin wdisplays
 
 # Then undo the Plasma adjustments
 systemctl --user unmask waybar.service mako.service foot-server.service foot-server.socket

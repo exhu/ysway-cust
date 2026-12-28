@@ -20,6 +20,8 @@ PACKAGES=(
     brightnessctl brightness-udev playerctl pavucontrol wireplumber
     # Tray applets
     blueman network-manager-gnome
+    # Visual monitor layout
+    wdisplays
     # Screen sharing, file dialogs, admin password prompts
     xdg-desktop-portal-wlr xdg-desktop-portal-gtk polkit-kde-agent-1
     # Saved logins: unlocks KWallet at login (both already part of TUXEDO OS)
