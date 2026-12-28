@@ -8,6 +8,16 @@ My personal swaywm customization (configs, scripts, tools).
 
 Then log out and choose **Sway** on the login screen. Packages, shortcuts, configuration and how to undo it: [tuxedo/tuxedo.md](tuxedo/tuxedo.md).
 
+## Common scripts
+
+These work on any system with Sway and Python 3. To list the shortcuts of the running Sway session:
+
+```sh
+./common/scripts/list-shortcuts.py
+```
+
+It shows the config Sway has loaded, so reload Sway to see your latest edits.
+
 ## Setting up another system
 
 Give each OS or computer its own directory, using `tuxedo/` as the example. The TUXEDO setup borrows several things from KDE Plasma. On a system without KDE, choose a replacement for each:

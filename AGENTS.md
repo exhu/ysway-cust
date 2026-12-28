@@ -5,6 +5,7 @@ Personal Sway (swaywm) install scripts and configs, one top-level directory per 
 ## Where things go
 
 - `tuxedo/`: everything for the TUXEDO laptop (TUXEDO OS 24.04, Plasma and SDDM), and only for it. Never put its configs or scripts anywhere else in the repo.
+- `common/`: scripts that work on every system, in `common/scripts/`. Nothing here may depend on one system's setup.
 - Another OS or computer gets its own sibling directory with the same structure.
 - The root holds only general files: `README.md`, `AGENTS.md`, `CLAUDE.md`, `TODO.md`.
 
@@ -33,6 +34,7 @@ Inside `tuxedo/`:
 ```sh
 bash -n tuxedo/tuxedo-install-sway.sh
 bash -n tuxedo/.config/sway/scripts/screenshot.sh
+python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' common/scripts/list-shortcuts.py
 WLR_BACKENDS=headless sway --validate --config tuxedo/.config/sway/config
 ```
 
