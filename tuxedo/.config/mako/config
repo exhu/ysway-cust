@@ -1,0 +1,9 @@
+# Notification popups. Reference: man 5 mako
+# Apply changes with: makoctl reload
+
+# Hide popups after this many milliseconds, unless the app asks for another time.
+default-timeout=7000
+
+# Critical notifications stay until clicked.
+[urgency=critical]
+default-timeout=0

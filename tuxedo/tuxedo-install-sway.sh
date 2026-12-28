@@ -173,6 +173,7 @@ info "Linking configs"
 link_config sway
 link_config foot
 link_config waybar
+link_config mako
 link_config xdg-desktop-portal/sway-portals.conf
 
 info "Keeping the Plasma session unchanged"

@@ -30,7 +30,7 @@ Run it as your normal user; it asks for your sudo password to install packages a
 | `fonts-font-awesome` | The icons shown in Waybar | n/a |
 | **Menu and notifications** | | |
 | `fuzzel` | The app menu. Super+D opens a search box; type part of an app name and press Enter | sway config, `$menu` |
-| `mako-notifier` | mako shows notification popups. Plasma has this built in, Sway does not. Click a popup to dismiss it | Defaults |
+| `mako-notifier` | mako shows notification popups. Plasma has this built in, Sway does not. Popups disappear after 7 seconds, critical ones stay. Click a popup to dismiss it | `.config/mako/config` |
 | `libnotify-bin` | The `notify-send` command, used by the screenshot script | n/a |
 | **Screenshots and clipboard** | | |
 | `grim` | Takes the screenshot | `.config/sway/scripts/screenshot.sh` |
@@ -118,6 +118,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 | `.config/foot/foot.ini` | Terminal shell (fish) and font size (12). Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
 | `.config/waybar/style.css` | Bar colours and spacing |
+| `.config/mako/config` | How long notification popups stay on screen (7 seconds). Apply with `makoctl reload` |
 | `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
 | `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`, not linked: run the installer again after editing |
 
@@ -211,7 +212,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 
 ```sh
 # Remove the links (only if they are links to this repo)
-rm ~/.config/sway ~/.config/foot ~/.config/waybar ~/.config/xdg-desktop-portal/sway-portals.conf
+rm ~/.config/sway ~/.config/foot ~/.config/waybar ~/.config/mako ~/.config/xdg-desktop-portal/sway-portals.conf
 
 # Restore a backup, if the installer made one
 ls -d ~/.config/*.bak-* ~/.config/xdg-desktop-portal/*.bak-*
