@@ -10,8 +10,8 @@ DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 PACKAGES=(
-    # Core session: compositor, wallpaper, idle timer, lock, X11 apps, terminal, bar, icons
-    sway swaybg swayidle swaylock xwayland foot waybar fonts-font-awesome
+    # Core session: compositor, wallpaper, idle timer, lock, X11 apps, terminal and its shell, bar, icons
+    sway swaybg swayidle swaylock xwayland foot fish waybar fonts-font-awesome
     # App menu and notifications
     fuzzel mako-notifier libnotify-bin
     # Screenshots and clipboard
@@ -104,6 +104,7 @@ sudo apt-get install --no-install-recommends "${PACKAGES[@]}"
 
 info "Linking configs"
 link_config sway
+link_config foot
 link_config waybar
 link_config xdg-desktop-portal/sway-portals.conf
 

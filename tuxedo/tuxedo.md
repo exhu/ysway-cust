@@ -24,7 +24,8 @@ Run it as your normal user; it asks for your sudo password to install packages. 
 | `swayidle` | Runs commands when you are inactive; turns the screens off | sway config, last section |
 | `swaylock` | The lock screen; unlock with your login password | sway config, `$lock` |
 | `xwayland` | Lets older X11 apps run in Sway | Defaults |
-| `foot` | Terminal: small, fast, made for Wayland | Defaults |
+| `foot` | Terminal: small, fast, made for Wayland | `.config/foot/foot.ini` |
+| `fish` | The shell that foot starts. The login shell is not changed | foot config, `shell` |
 | `waybar` | The bar at the top: workspaces, status, tray | `.config/waybar/` |
 | `fonts-font-awesome` | The icons shown in Waybar | n/a |
 | **Menu and notifications** | | |
@@ -106,6 +107,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 |---|---|
 | `.config/sway/config` | Displays, keyboard, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
 | `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
+| `.config/foot/foot.ini` | Terminal shell (fish) and font size (12). Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
 | `.config/waybar/style.css` | Bar colours and spacing |
 | `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
@@ -159,7 +161,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 
 ```sh
 # Remove the links (only if they are links to this repo)
-rm ~/.config/sway ~/.config/waybar ~/.config/xdg-desktop-portal/sway-portals.conf
+rm ~/.config/sway ~/.config/foot ~/.config/waybar ~/.config/xdg-desktop-portal/sway-portals.conf
 
 # Restore a backup, if the installer made one
 ls -d ~/.config/*.bak-* ~/.config/xdg-desktop-portal/*.bak-*
@@ -179,4 +181,4 @@ rm ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service
 rm ~/.local/share/applications/google-chrome.desktop
 ```
 
-`xwayland`, `jq`, `wireplumber`, `fonts-font-awesome`, `xdg-desktop-portal-gtk`, `polkit-kde-agent-1`, `libpam-kwallet5` and `socat` were there before Sway, and Plasma uses some of them, so leave them installed.
+`xwayland`, `fish`, `jq`, `wireplumber`, `fonts-font-awesome`, `xdg-desktop-portal-gtk`, `polkit-kde-agent-1`, `libpam-kwallet5` and `socat` were there before Sway, and Plasma uses some of them, so leave them installed.
