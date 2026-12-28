@@ -95,6 +95,27 @@ EOF
     info "kded6 does not start in Sway: $override"
 }
 
+# KDE apps share one app database with Plasma. They build it from the menu file
+# $XDG_MENU_PREFIX selects, and only Plasma's prefixed file exists. A KDE app
+# started without the prefix would save an empty database, leaving Plasma
+# without apps and icons. Provide the unprefixed name too.
+keep_kde_app_list() {
+    local source=/etc/xdg/menus/plasma-applications.menu
+    local target="$CONFIG_HOME/menus/applications.menu"
+
+    [[ -f "$source" ]] || return 0
+    if [[ ! -e "$target" && ! -L "$target" ]]; then
+        mkdir -p -- "$(dirname -- "$target")"
+        ln -s -- "$source" "$target"
+        info "Linked: $target -> $source"
+    fi
+    # Repair a database that is already empty
+    if command -v kbuildsycoca6 > /dev/null; then
+        XDG_MENU_PREFIX=plasma- QT_QPA_PLATFORM=offscreen kbuildsycoca6 --noincremental ||
+            info "Could not rebuild the KDE app list; see Troubleshooting in tuxedo.md"
+    fi
+}
+
 # Chrome picks its password store by desktop name and does not know that Sway
 # has KWallet, so it could not read the logins saved in Plasma. Tell it.
 # The launcher is a patched copy of the packaged one, refreshed on each run.
@@ -139,6 +160,9 @@ keep_plasma_clean
 
 info "Keeping Plasma's background service out of Sway"
 keep_kded_out_of_sway
+
+info "Keeping the KDE app list complete"
+keep_kde_app_list
 
 info "Setting up saved logins"
 chrome_use_kwallet
