@@ -41,7 +41,9 @@ Run it as your normal user; it asks for your sudo password to install packages a
 | `brightnessctl` | Changes screen brightness | sway config, key bindings |
 | `brightness-udev` | Lets users in the `video` group change brightness without root. Without it, the brightness keys do nothing | n/a |
 | `playerctl` | Play, pause, next and previous for media players and browsers | sway config, key bindings |
-| `wireplumber` | Provides `wpctl`, which changes volume. Already used by Plasma | sway config, key bindings |
+| `wireplumber` | Provides `wpctl`, which changes volume. Already used by Plasma | `.config/sway/scripts/volume.sh` |
+| `pulseaudio-utils` | Provides `paplay`, which plays the sound when the volume changes | same script |
+| `ocean-sound-theme` | The sound itself, the same one as in Plasma. Already part of TUXEDO OS | same script |
 | `pavucontrol` | Sound settings window: choose outputs, volume per app | Defaults |
 | **Applets** | | |
 | `blueman` | Bluetooth tray icon and device manager for pairing | Defaults |
@@ -71,7 +73,7 @@ Super is the key with the logo. Shortcuts are tied to physical keys, so they als
 | Super+Escape | Lock the screen | No lock shortcut. Super+L is taken by "focus right" |
 | Super+Space | Switch keyboard layout, as in Plasma | Switches focus between tiled and floating windows |
 | Super+Tab | Switch focus between tiled and floating windows | Not used |
-| Volume up / down / mute | Change volume by 5%, up to 100%; mute | Not set |
+| Volume up / down / mute | Change volume by 5%, up to 100%; mute. Shows the level and plays a sound at that level | Not set |
 | Microphone mute | Mute the microphone | Not set |
 | Play / next / previous | Control the media player | Not set |
 | Brightness up / down | Change brightness by 5%, never below about 1% | Not set |
@@ -112,13 +114,14 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 |---|---|
 | `.config/sway/config` | Displays, keyboard, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
 | `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
+| `.config/sway/scripts/volume.sh` | Volume step (5%), and the popup and sound shown on a change |
 | `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
 | `.config/sway/scripts/idle-power.sh` | What happens when you are idle, on battery and on mains |
 | `.config/sway/scripts/print-outputs.sh` | Prints the current monitor layout as Sway config lines |
 | `.config/foot/foot.ini` | Terminal shell (fish) and font size (12). Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
 | `.config/waybar/style.css` | Bar colours and spacing |
-| `.config/mako/config` | How long notification popups stay on screen (7 seconds). Apply with `makoctl reload` |
+| `.config/mako/config` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
 | `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
 | `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`, not linked: run the installer again after editing |
 

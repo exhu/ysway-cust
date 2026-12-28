@@ -7,3 +7,8 @@ default-timeout=7000
 # Critical notifications stay until clicked.
 [urgency=critical]
 default-timeout=0
+
+# Volume level, sent by sway/scripts/volume.sh
+[app-name=volume]
+default-timeout=1500
+history=0

@@ -22,9 +22,10 @@
         "format": "{icon} {volume}%",
         "format-muted": "\uf026 muted",
         "format-icons": { "default": ["\uf027", "\uf028"] },
-        "scroll-step": 5,
+        "on-scroll-up": "~/.config/sway/scripts/volume.sh up",
+        "on-scroll-down": "~/.config/sway/scripts/volume.sh down",
         "on-click": "pavucontrol",
-        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+        "on-click-right": "~/.config/sway/scripts/volume.sh mute"
     },
     "backlight": {
         "device": "amdgpu_bl1",

@@ -17,8 +17,10 @@ PACKAGES=(
     fuzzel mako-notifier libnotify-bin
     # Screenshots and clipboard
     grim slurp wl-clipboard jq
-    # Brightness (brightness-udev: permission to change it without root), media keys, sound
+    # Brightness (brightness-udev: permission to change it without root), media keys, sound,
+    # and the sound played on volume change (paplay, Plasma's sound theme)
     brightnessctl brightness-udev playerctl pavucontrol wireplumber
+    pulseaudio-utils ocean-sound-theme
     # Tray applets
     blueman network-manager-gnome
     # File manager (already part of TUXEDO OS)
