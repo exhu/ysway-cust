@@ -6,7 +6,7 @@ set -euo pipefail
 
 laptop="${1:-eDP-1}"
 
-# Sway starts this on every reload; keep only one copy per session. The lock is
+# Keep only one copy per session, even if started again by hand. The lock is
 # not passed on to swaymsg and jq (9>&-), which can outlive a killed script.
 exec 9> "$SWAYSOCK.auto-laptop-screen.lock"
 flock -n 9 || exit 0
