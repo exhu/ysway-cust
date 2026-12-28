@@ -20,6 +20,8 @@ PACKAGES=(
     brightnessctl brightness-udev playerctl pavucontrol wireplumber
     # Tray applets
     blueman network-manager-gnome
+    # File manager (already part of TUXEDO OS)
+    dolphin
     # Visual monitor layout
     wdisplays
     # Screen sharing, file dialogs, admin password prompts

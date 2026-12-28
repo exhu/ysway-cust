@@ -7,10 +7,13 @@ set $left h
 set $down j
 set $up k
 set $right l
-# Use the same SSH agent as Plasma, unless the session already has one
-set $with_agent env SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/gnupg/S.gpg-agent.ssh}"
-set $term $with_agent foot
-set $menu $with_agent fuzzel --terminal='foot -e'
+# Let KDE apps such as Dolphin find the app list ("Open With") and use the Plasma theme
+set $kde_env XDG_MENU_PREFIX=plasma- QT_QPA_PLATFORMTHEME=kde
+# Also use the same SSH agent as Plasma, unless the session already has one
+set $with_env env $kde_env SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/gnupg/S.gpg-agent.ssh}"
+set $term $with_env foot
+set $menu $with_env fuzzel --terminal='foot -e'
+set $files $with_env dolphin --new-window
 set $lock swaylock -f -c 1e1e2e
 set $screenshot ~/.config/sway/scripts/screenshot.sh
 
@@ -56,6 +59,9 @@ bindsym --to-code $mod+Shift+q kill
 
 # Start your launcher
 bindsym --to-code $mod+d exec $menu
+
+# File manager
+bindsym --to-code $mod+Shift+f exec $files
 
 # Drag floating windows by holding down $mod and left mouse button.
 # Resize them with right mouse button + $mod.
@@ -206,8 +212,9 @@ bar {
 }
 
 ### Autostart
-# Tell portals (screen sharing, file dialogs) that this session is Sway
-exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP=sway
+# Tell portals (screen sharing, file dialogs) that this session is Sway, and
+# pass the KDE settings to apps started through D-Bus or systemd
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP=sway $kde_env
 # Finish unlocking KWallet with the login password (Plasma runs this itself)
 exec /usr/share/libpam-kwallet-common/pam_kwallet_init
 # Laptop screen off while an external monitor is in use, on otherwise

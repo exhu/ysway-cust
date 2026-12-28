@@ -46,6 +46,8 @@ Run it as your normal user; it asks for your sudo password to install packages. 
 | **Applets** | | |
 | `blueman` | Bluetooth tray icon and device manager for pairing | Defaults |
 | `network-manager-gnome` | `nm-applet`, the Wi-Fi and VPN tray icon, plus a connection editor. It uses the same connections as Plasma | Defaults |
+| **Files** | | |
+| `dolphin` | File manager, the same one as in Plasma. Already part of TUXEDO OS | sway config, `$files` and `$kde_env` |
 | **Monitors** | | |
 | `wdisplays` | Visual tool to arrange monitors. Changes are temporary; see [Monitors](#monitors) | n/a |
 | **Desktop integration** | | |
@@ -65,6 +67,7 @@ Super is the key with the logo. Shortcuts are tied to physical keys, so they als
 | Keys | Action | In default Sway |
 |---|---|---|
 | Super+D | App menu (fuzzel) | Same key, but opens `wmenu` |
+| Super+Shift+F | File manager (Dolphin) | Not used |
 | Super+Escape | Lock the screen | No lock shortcut. Super+L is taken by "focus right" |
 | Super+Space | Switch keyboard layout, as in Plasma | Switches focus between tiled and floating windows |
 | Super+Tab | Switch focus between tiled and floating windows | Not used |
@@ -167,6 +170,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 - **Bluetooth and network appear twice in the bar.** The Waybar items show status at a glance; the tray icons have the full menus, for example to choose a Wi-Fi network. To drop the first, remove `network` or `bluetooth` from `modules-right`.
 - **The tray has a light background.** The `tuxedo-breeze-dark` icon theme takes its tray icons from the light `breeze` theme. Plasma recolours them, Waybar does not, so the network and Telegram icons would be near-black on a dark bar.
 - **Waybar's `pulseaudio` module, not `wireplumber`.** Ubuntu's Waybar is built for WirePlumber 0.4 and this system runs 0.5. The `pulseaudio` module works through PipeWire regardless.
+- **Dolphin as the file manager.** It is already installed and works with KWallet. Outside Plasma, KDE apps need two variables, which the Sway config sets for Sway only: `XDG_MENU_PREFIX=plasma-`, so that "Open With" lists your apps, and `QT_QPA_PLATFORMTHEME=kde`, so that they use the Plasma theme and icons.
 - **Idle.** After 15 minutes the screens turn off; any input turns them back on. Nothing locks or suspends because of inactivity.
 - **Suspend.** The screen does lock when you suspend the laptop or close the lid, so it does not wake up unlocked. To change that, remove the `before-sleep` line in the Sway config.
 - **Lid.** With an external monitor, the laptop screen is off anyway, so you can close the lid and keep working. Without one, closing the lid suspends the laptop.
@@ -178,6 +182,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 - **Wi-Fi asks for a password once:** Plasma may have stored it in KWallet in a form that `nm-applet` does not find. Enter it again.
 - **An app asks you to log in again:** check that the wallet is running with `busctl --user status org.freedesktop.secrets`. If it is not, log out and back in, typing your password.
 - **Config error after editing:** run `sway --validate`.
+- **"Open With" in Dolphin is empty:** run `XDG_MENU_PREFIX=plasma- kbuildsycoca6 --noincremental` to rebuild the app list, then restart Dolphin.
 
 ## Undo
 
@@ -203,4 +208,4 @@ rm ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service
 rm ~/.local/share/applications/google-chrome.desktop
 ```
 
-`xwayland`, `fish`, `jq`, `wireplumber`, `fonts-font-awesome`, `xdg-desktop-portal-gtk`, `polkit-kde-agent-1`, `libpam-kwallet5` and `socat` were there before Sway, and Plasma uses some of them, so leave them installed.
+`xwayland`, `fish`, `jq`, `wireplumber`, `fonts-font-awesome`, `xdg-desktop-portal-gtk`, `polkit-kde-agent-1`, `dolphin`, `libpam-kwallet5` and `socat` were there before Sway, and Plasma uses some of them, so leave them installed.
