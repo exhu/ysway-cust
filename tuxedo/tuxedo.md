@@ -10,7 +10,7 @@ Sway is a tiling window manager for Wayland: it arranges windows side by side an
 ./tuxedo/tuxedo-install-sway.sh
 ```
 
-Run it as your normal user; it asks for your sudo password to install packages. Then log out and choose **Sway** in the session menu of the login screen. It is safe to run again.
+Run it as your normal user; it asks for your sudo password to install packages and the power button and lid settings. Then log out and choose **Sway** in the session menu of the login screen. It is safe to run again.
 
 ## Packages
 
@@ -21,7 +21,7 @@ Run it as your normal user; it asks for your sudo password to install packages. 
 | **Core** | | |
 | `sway` | The window manager itself | `.config/sway/config` |
 | `swaybg` | Draws the desktop background (a plain dark colour here) | sway config, `output * bg` |
-| `swayidle` | Runs commands when you are inactive; turns the screens off | sway config, last section |
+| `swayidle` | Runs commands when you are inactive: screens off, and suspend on battery | sway config, last section |
 | `swaylock` | The lock screen; unlock with your login password | sway config, `$lock` |
 | `xwayland` | Lets older X11 apps run in Sway | Defaults |
 | `foot` | Terminal: small, fast, made for Wayland | `.config/foot/foot.ini` |
@@ -102,7 +102,7 @@ Screenshots are saved to `Pictures/Screenshots` and copied to the clipboard. Vol
 | Super+Shift+C | Reload the Sway config |
 | Super+Shift+E | Log out |
 
-In Waybar, click the volume, network or Bluetooth item to open its settings, right-click the volume to mute, and scroll on volume or brightness to change it.
+In Waybar, click the volume, network or Bluetooth item to open its settings, right-click the volume to mute, and scroll on volume or brightness to change it. Click the moon to keep the laptop awake; see [Power management](#power-management).
 
 ## Configuration
 
@@ -113,11 +113,13 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 | `.config/sway/config` | Displays, keyboard, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
 | `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
 | `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
+| `.config/sway/scripts/idle-power.sh` | What happens when you are idle, on battery and on mains |
 | `.config/sway/scripts/print-outputs.sh` | Prints the current monitor layout as Sway config lines |
 | `.config/foot/foot.ini` | Terminal shell (fish) and font size (12). Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
 | `.config/waybar/style.css` | Bar colours and spacing |
 | `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
+| `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`, not linked: run the installer again after editing |
 
 ### Monitors
 
@@ -137,6 +139,23 @@ External monitors are placed automatically. To arrange them yourself:
 3. Paste the lines into the "Displays" section of `.config/sway/config`, below the existing `output` lines, and reload with Super+Shift+C.
 
 Monitors that are off, such as the laptop screen while an external monitor is in use, are not saved.
+
+### Power management
+
+| | On battery | On mains |
+|---|---|---|
+| Idle for 10 minutes | Screens off | Nothing |
+| Idle for 15 minutes | Suspend | Screens off |
+| Power button | Suspend | Suspend |
+| Close the lid | Suspend | Nothing |
+| Close the lid with an external monitor connected | Nothing | Nothing |
+
+- **Locking.** The screen locks before every suspend and with Super+Escape, never just because you are idle. To suspend without locking, remove the `before-sleep` line in the Sway config.
+- **Staying awake.** Click the moon in Waybar. It becomes a yellow cup with "awake", and the idle actions stop until you click it again. The power button and lid still work. Most video players and browsers do the same by themselves while a video plays; music alone may not.
+- **Unplugging while idle.** If the laptop has been idle on mains for 15 minutes or more, it suspends within seconds of being unplugged.
+- **Closing the lid on mains** leaves the laptop screen on until the 15 minutes are up. If you then unplug it, it keeps running until it has been idle for 15 minutes, so press the power button before putting it in a bag.
+- **Changing the times.** Edit the `timeout` values (in seconds) at the end of the Sway config, then log out and back in.
+- **Plasma** keeps its own power settings. The power button and lid settings also apply on the login screen.
 
 ### Changes outside the repo, to keep Plasma as it was
 
@@ -175,9 +194,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 - **The tray has a light background.** The `tuxedo-breeze-dark` icon theme takes its tray icons from the light `breeze` theme. Plasma recolours them, Waybar does not, so the network and Telegram icons would be near-black on a dark bar.
 - **Waybar's `pulseaudio` module, not `wireplumber`.** Ubuntu's Waybar is built for WirePlumber 0.4 and this system runs 0.5. The `pulseaudio` module works through PipeWire regardless.
 - **Dolphin as the file manager.** It is already installed and works with KWallet. Outside Plasma, KDE apps need two variables, which the Sway config sets for Sway only: `XDG_MENU_PREFIX=plasma-`, so that "Open With" lists your apps, and `QT_QPA_PLATFORMTHEME=kde`, so that they use the Plasma theme and icons.
-- **Idle.** After 15 minutes the screens turn off; any input turns them back on. Nothing locks or suspends because of inactivity.
-- **Suspend.** The screen does lock when you suspend the laptop or close the lid, so it does not wake up unlocked. To change that, remove the `before-sleep` line in the Sway config.
-- **Lid.** With an external monitor, the laptop screen is off anyway, so you can close the lid and keep working. Without one, closing the lid suspends the laptop.
+- **Power.** See [Power management](#power-management). Being idle never locks the screen by itself.
 
 ## Troubleshooting
 
@@ -211,6 +228,10 @@ rm ~/.config/autostart/blueman.desktop
 rm ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service
 rm ~/.local/share/dbus-1/services/org.kde.kded6.service
 rm ~/.config/menus/applications.menu
+
+# The power button and lid settings
+sudo rm /etc/systemd/logind.conf.d/90-sway-power.conf
+sudo systemctl reload systemd-logind.service
 
 # And the Chrome launcher
 rm ~/.local/share/applications/google-chrome.desktop

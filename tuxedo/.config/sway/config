@@ -16,6 +16,7 @@ set $menu $with_env fuzzel --terminal='foot -e'
 set $files $with_env dolphin --new-window
 set $lock swaylock -f -c 1e1e2e
 set $screenshot ~/.config/sway/scripts/screenshot.sh
+set $idle_power ~/.config/sway/scripts/idle-power.sh
 
 ### Appearance
 font pango:Noto Sans 10
@@ -32,7 +33,7 @@ output eDP-1 scale 2
 # Named by make, model and serial, because port names such as DP-6 can change
 output "Dell Inc. DELL U2724DE 3MTC834" mode 2560x1440@120Hz
 # scripts/auto-laptop-screen.sh (see Autostart) turns eDP-1 off while an external
-# monitor is in use. Closing the lid without one suspends (systemd-logind default).
+# monitor is in use. Closing the lid without one suspends on battery.
 
 ### Input (list devices: swaymsg -t get_inputs)
 input type:keyboard {
@@ -224,11 +225,16 @@ exec nm-applet --indicator
 exec blueman-applet
 exec /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1
 
-# Idle for 15 minutes: screens off. No lock and no suspend when idle.
-# before-sleep only applies when you suspend the laptop yourself or close the lid.
+# Idle on battery: screens off after 10 minutes, suspend after 15.
+# Idle on mains: screens off after 15 minutes, no suspend.
+# Locks only before a suspend, whatever caused it, or with the lock shortcut.
+# The power button and lid are set in etc/systemd/logind.conf.d (see tuxedo.md).
 exec swayidle -w \
-    timeout 900 'swaymsg "output * power off"' \
-    resume 'swaymsg "output * power on"' \
-    before-sleep '$lock'
+    timeout 600 '$idle_power dim' \
+    resume '$idle_power active' \
+    timeout 900 '$idle_power idle' \
+    resume '$idle_power active' \
+    before-sleep '$lock' \
+    after-resume '$idle_power woke'
 
 include /etc/sway/config.d/*

@@ -7,10 +7,16 @@
 
     "modules-left": ["sway/workspaces", "sway/mode"],
     "modules-center": ["sway/window"],
-    "modules-right": ["pulseaudio", "backlight", "network", "bluetooth", "battery", "sway/language", "clock", "tray"],
+    "modules-right": ["idle_inhibitor", "pulseaudio", "backlight", "network", "bluetooth", "battery", "sway/language", "clock", "tray"],
 
     "sway/window": {
         "max-length": 60
+    },
+    "idle_inhibitor": {
+        "format": "{icon}",
+        "format-icons": { "activated": "\uf0f4 awake", "deactivated": "\uf186" },
+        "tooltip-format-activated": "Staying awake: no screen off or suspend when idle. Click to allow.",
+        "tooltip-format-deactivated": "Screen off and suspend when idle are on. Click to stay awake."
     },
     "pulseaudio": {
         "format": "{icon} {volume}%",

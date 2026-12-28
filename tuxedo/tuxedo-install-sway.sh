@@ -4,7 +4,8 @@
 # See tuxedo.md for what each package does.
 set -euo pipefail
 
-REPO_CONFIG="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/.config"
+REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_CONFIG="$REPO_DIR/.config"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -138,6 +139,25 @@ chrome_use_kwallet() {
     info "Chrome uses KWallet: $launcher"
 }
 
+# Power button and lid. Plasma blocks systemd-logind from handling these and uses
+# its own settings, so this only matters in Sway and on the login screen.
+set_power_button_and_lid() {
+    local file=etc/systemd/logind.conf.d/90-sway-power.conf
+
+    if cmp -s -- "$REPO_DIR/$file" "/$file"; then
+        info "Already installed: /$file"
+    else
+        if [[ -e "/$file" ]]; then
+            sudo mv -- "/$file" "/$file.bak-$STAMP"
+            info "Backed up: /$file.bak-$STAMP"
+        fi
+        sudo install -D -m 644 -- "$REPO_DIR/$file" "/$file"
+        info "Installed: /$file"
+    fi
+    # Reload, not restart: a restart could disturb the running session
+    sudo systemctl reload systemd-logind.service
+}
+
 [[ $EUID -ne 0 ]] || die "run this as your normal user; it calls sudo when needed."
 
 # shellcheck source=/dev/null
@@ -166,6 +186,9 @@ keep_kde_app_list
 
 info "Setting up saved logins"
 chrome_use_kwallet
+
+info "Setting the power button and lid"
+set_power_button_and_lid
 
 info "Checking the Sway config"
 WLR_BACKENDS=headless sway --validate --config "$CONFIG_HOME/sway/config"

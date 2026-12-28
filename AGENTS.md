@@ -16,6 +16,7 @@ Inside `tuxedo/`:
 | Packages and setup steps | `tuxedo-install-sway.sh` |
 | App configs | `.config/<app>/`, mirroring `~/.config` |
 | Helper scripts used by Sway | `.config/sway/scripts/` |
+| System files, copied to `/etc` by the installer | `etc/`, mirroring `/etc` |
 | Explanations for the user | `tuxedo.md` |
 
 ## Rules
