@@ -146,6 +146,8 @@ Some packages start themselves in every desktop session. The installer turns tha
 - **`~/.config/autostart/blueman.desktop`** hides Blueman in Plasma, which has its own Bluetooth applet.
 - **`~/.local/share/dbus-1/services/org.freedesktop.Notifications.service`** links to Plasma's own file, so that a notification sent early in login does not start mako in Plasma.
 
+One more file works the other way round and keeps a Plasma part out of Sway: **`~/.local/share/dbus-1/services/org.kde.kded6.service`**. Dolphin and other KDE apps start `kded6`, Plasma's background service, on demand. In Sway it takes over the tray's D-Bus name without providing a tray, so after Waybar restarts, tray icons disappear and `blueman-tray` uses a full CPU core. The file refuses to start `kded6` in Sway and starts it normally elsewhere.
+
 The installer also creates `~/.local/share/applications/google-chrome.desktop`, explained in the next section.
 
 ## Saved logins and credentials
@@ -182,6 +184,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 - **Wi-Fi asks for a password once:** Plasma may have stored it in KWallet in a form that `nm-applet` does not find. Enter it again.
 - **An app asks you to log in again:** check that the wallet is running with `busctl --user status org.freedesktop.secrets`. If it is not, log out and back in, typing your password.
 - **Config error after editing:** run `sway --validate`.
+- **Tray icons missing, or `blueman-tray` uses a lot of CPU:** check `pgrep -x kded6`. If it is running in Sway, run `pkill -x kded6`, then log out and back in. Run the installer again if it comes back.
 - **"Open With" in Dolphin is empty:** run `XDG_MENU_PREFIX=plasma- kbuildsycoca6 --noincremental` to rebuild the app list, then restart Dolphin.
 
 ## Undo
@@ -203,6 +206,7 @@ sudo apt remove sway swaybg swayidle swaylock foot waybar fuzzel mako-notifier \
 systemctl --user unmask waybar.service mako.service foot-server.service foot-server.socket
 rm ~/.config/autostart/blueman.desktop
 rm ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service
+rm ~/.local/share/dbus-1/services/org.kde.kded6.service
 
 # And the Chrome launcher
 rm ~/.local/share/applications/google-chrome.desktop
