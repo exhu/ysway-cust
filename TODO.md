@@ -1,0 +1,1 @@
+- power management applet/control -- lock after N setting, suspend on battery, do not suspend on mains, when to switch off display on idle etc.

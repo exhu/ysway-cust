@@ -1,0 +1,42 @@
+# Instructions for coding agents
+
+Personal Sway (swaywm) install scripts and configs, one top-level directory per system.
+
+## Where things go
+
+- `tuxedo/`: everything for the TUXEDO laptop (TUXEDO OS 24.04, Plasma and SDDM), and only for it. Never put its configs or scripts anywhere else in the repo.
+- Another OS or computer gets its own sibling directory with the same structure.
+- The root holds only general files: `README.md`, `AGENTS.md`, `CLAUDE.md`, `TODO.md`.
+
+Inside `tuxedo/`:
+
+| What | Where |
+|---|---|
+| Packages and setup steps | `tuxedo-install-sway.sh` |
+| App configs | `.config/<app>/`, mirroring `~/.config` |
+| Helper scripts used by Sway | `.config/sway/scripts/` |
+| Explanations for the user | `tuxedo.md` |
+
+## Rules
+
+- `~/.config` links into this repo. Edit the repo files, and remember that edits affect the live session.
+- A new app config also needs a `link_config` line in the installer.
+- The installer must stay safe to re-run, and must back up existing files before replacing them.
+- Plasma must keep working. Check whether a new package starts itself in every session (`/etc/xdg/autostart`, systemd user services, D-Bus services); if so, turn that off in `keep_plasma_clean`.
+- Any change to packages, shortcuts or behaviour also updates `tuxedo.md`.
+- Shortcuts on letter keys use `bindsym --to-code`, so they work in the Russian layout.
+- Saved logins must work in Sway: a new system needs a Secret Service, its unlock at login, and an SSH agent. See "Setting up another system" in `README.md`.
+- No passwords, tokens or other secrets in configs.
+
+## Checks
+
+```sh
+bash -n tuxedo/tuxedo-install-sway.sh
+bash -n tuxedo/.config/sway/scripts/screenshot.sh
+WLR_BACKENDS=headless sway --validate --config tuxedo/.config/sway/config
+```
+
+## Git
+
+- Ask before committing. Never push.
+- No AI attribution in commit messages.

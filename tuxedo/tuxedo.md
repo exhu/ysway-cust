@@ -1,0 +1,180 @@
+# Sway on the TUXEDO laptop
+
+A guide to what `tuxedo-install-sway.sh` installs, how it is configured, and why.
+
+Sway is a tiling window manager for Wayland: it arranges windows side by side and is driven mostly from the keyboard. Unlike Plasma, it is only a window manager. The bar, app menu, notifications, lock screen and so on are separate small programs, which is why the package list is long. Plasma stays installed, and you choose between them on the login screen.
+
+## Install
+
+```sh
+./tuxedo/tuxedo-install-sway.sh
+```
+
+Run it as your normal user; it asks for your sudo password to install packages. Then log out and choose **Sway** in the session menu of the login screen. It is safe to run again.
+
+## Packages
+
+"Defaults" means there is no config file for it in this repo.
+
+| Package | What it is and why it is here | Configured in |
+|---|---|---|
+| **Core** | | |
+| `sway` | The window manager itself | `.config/sway/config` |
+| `swaybg` | Draws the desktop background (a plain dark colour here) | sway config, `output * bg` |
+| `swayidle` | Runs commands when you are inactive; turns the screens off | sway config, last section |
+| `swaylock` | The lock screen; unlock with your login password | sway config, `$lock` |
+| `xwayland` | Lets older X11 apps run in Sway | Defaults |
+| `foot` | Terminal: small, fast, made for Wayland | Defaults |
+| `waybar` | The bar at the top: workspaces, status, tray | `.config/waybar/` |
+| `fonts-font-awesome` | The icons shown in Waybar | n/a |
+| **Menu and notifications** | | |
+| `fuzzel` | The app menu. Super+D opens a search box; type part of an app name and press Enter | sway config, `$menu` |
+| `mako-notifier` | mako shows notification popups. Plasma has this built in, Sway does not. Click a popup to dismiss it | Defaults |
+| `libnotify-bin` | The `notify-send` command, used by the screenshot script | n/a |
+| **Screenshots and clipboard** | | |
+| `grim` | Takes the screenshot | `.config/sway/scripts/screenshot.sh` |
+| `slurp` | Lets you select an area with the mouse | same script |
+| `wl-clipboard` | Copies the image to the clipboard (`wl-copy`, `wl-paste`) | same script |
+| `jq` | Reads Sway's window list to find the focused window | same script |
+| **Brightness and sound** | | |
+| `brightnessctl` | Changes screen brightness | sway config, key bindings |
+| `playerctl` | Play, pause, next and previous for media players and browsers | sway config, key bindings |
+| `wireplumber` | Provides `wpctl`, which changes volume. Already used by Plasma | sway config, key bindings |
+| `pavucontrol` | Sound settings window: choose outputs, volume per app | Defaults |
+| **Applets** | | |
+| `blueman` | Bluetooth tray icon and device manager for pairing | Defaults |
+| `network-manager-gnome` | `nm-applet`, the Wi-Fi and VPN tray icon, plus a connection editor. It uses the same connections as Plasma | Defaults |
+| **Desktop integration** | | |
+| `xdg-desktop-portal-wlr` | Screen sharing, for example in browser calls | `.config/xdg-desktop-portal/sway-portals.conf` |
+| `xdg-desktop-portal-gtk` | File dialogs for sandboxed apps such as Flatpaks | same file |
+| `polkit-kde-agent-1` | Shows the password window when an app needs admin rights | Defaults |
+| **Saved logins** | | |
+| `libpam-kwallet5` | Unlocks KWallet, KDE's password store, with your login password. Already part of TUXEDO OS | sway config, startup programs |
+| `socat` | Used by the unlock step above. Already installed | n/a |
+
+## Shortcuts
+
+Super is the key with the logo. Shortcuts are tied to physical keys, so they also work while the Russian layout is active.
+
+### Added or changed here
+
+| Keys | Action | In default Sway |
+|---|---|---|
+| Super+D | App menu (fuzzel) | Same key, but opens `wmenu` |
+| Super+Escape | Lock the screen | No lock shortcut. Super+L is taken by "focus right" |
+| Super+Space | Switch keyboard layout, as in Plasma | Switches focus between tiled and floating windows |
+| Super+Tab | Switch focus between tiled and floating windows | Not used |
+| Volume up / down / mute | Change volume by 5%, up to 100%; mute | Not set |
+| Microphone mute | Mute the microphone | Not set |
+| Play / next / previous | Control the media player | Not set |
+| Brightness up / down | Change brightness by 5%, never below about 1% | Not set |
+| Print | Screenshot of all screens | Not set |
+| Shift+Print | Screenshot of a selected area; Escape cancels | Not set |
+| Alt+Print | Screenshot of the focused window | Not set |
+
+Screenshots are saved to `Pictures/Screenshots` and copied to the clipboard. Volume, media and brightness keys also work on the lock screen. The right Alt key is the Compose key, as in Plasma.
+
+### Sway defaults, unchanged
+
+| Keys | Action |
+|---|---|
+| Super+Enter | Terminal (foot) |
+| Super+Shift+Q | Close the window |
+| Super+arrows, or Super+H/J/K/L | Move focus left/down/up/right |
+| Super+Shift+arrows, or Super+Shift+H/J/K/L | Move the window |
+| Super+1 … 0 | Go to workspace 1 … 10 |
+| Super+Shift+1 … 0 | Move the window to workspace 1 … 10 |
+| Super+B / Super+V | Open the next window beside / below |
+| Super+E / Super+W / Super+S | Tiled / tabbed / stacked layout |
+| Super+F | Fullscreen |
+| Super+Shift+Space | Make the window floating, or tile it again |
+| Super+left / right mouse button | Move / resize a floating window |
+| Super+R | Resize mode: use the arrows, then Enter or Escape |
+| Super+A | Focus the parent container |
+| Super+Shift+Minus / Super+Minus | Hide a window in the scratchpad / show it |
+| Super+Shift+C | Reload the Sway config |
+| Super+Shift+E | Log out |
+
+In Waybar, click the volume, network or Bluetooth item to open its settings, right-click the volume to mute, and scroll on volume or brightness to change it.
+
+## Configuration
+
+The installer links these into `~/.config`, so editing the files in this repo changes your live setup, and `git diff` shows what you changed. If a config already existed, it is renamed to `<name>.bak-<date>` first. Keep the repo where it is: after moving it, run the installer again.
+
+| File | What it does |
+|---|---|
+| `.config/sway/config` | Displays, keyboard, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
+| `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
+| `.config/waybar/config` | Which items the bar shows and what clicks do |
+| `.config/waybar/style.css` | Bar colours and spacing |
+| `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
+
+The laptop screen uses 200% scale, as in Plasma. External monitors are placed automatically. To arrange them, find their names with `swaymsg -t get_outputs` and add a line such as `output DP-6 position 1440 0` to the Sway config.
+
+### Changes outside the repo, to keep Plasma as it was
+
+Some packages start themselves in every desktop session. The installer turns that off for your user, and Sway starts what it needs itself:
+
+- **`waybar`, `mako` and `foot-server` user services are masked** (blocked from starting). Otherwise Plasma could get a second bar, and mako could replace Plasma's notifications.
+- **`~/.config/autostart/blueman.desktop`** hides Blueman in Plasma, which has its own Bluetooth applet.
+- **`~/.local/share/dbus-1/services/org.freedesktop.Notifications.service`** links to Plasma's own file, so that a notification sent early in login does not start mako in Plasma.
+
+The installer also creates `~/.local/share/applications/google-chrome.desktop`, explained in the next section.
+
+## Saved logins and credentials
+
+Sway uses the same password store as Plasma, KWallet, so logins saved in one work in the other.
+
+| What | How it works in Sway |
+|---|---|
+| Claude Code and other tools that keep their login in a file in your home folder | Nothing needed |
+| Firefox | Nothing needed; it has its own password store |
+| Apps that use KWallet or the "Secret Service" | The login screen passes your password to KWallet, and Sway runs `pam_kwallet_init` at startup to finish unlocking it |
+| Google Chrome | Its launcher gets `--password-store=kwallet6`. Without it, Chrome does not use KWallet in Sway and cannot read the logins it saved in Plasma |
+| SSH keys | The terminal and the app menu, and everything started from them, use the same SSH agent as Plasma (`gpg-agent`) |
+
+- **Start Chrome from the app menu.** Typing `google-chrome` in a terminal skips the launcher; there, add `--password-store=kwallet6` yourself.
+- **The launcher is a copy** of the one from the Chrome package, and Plasma uses it too. Run the installer again to refresh it.
+- **Automatic unlocking needs you to type your password at login**, and the wallet password must be the same as your login password. With automatic login or a fingerprint, KWallet asks for its password instead.
+
+## Choices explained
+
+- **Waybar, not swaybar.** Swaybar comes with Sway but only prints text, and its tray is limited. Waybar has ready-made volume, network, Bluetooth and battery items, click actions, and a tray where applet menus work.
+- **Bluetooth and network appear twice in the bar.** The Waybar items show status at a glance; the tray icons have the full menus, for example to choose a Wi-Fi network. To drop the first, remove `network` or `bluetooth` from `modules-right`.
+- **Waybar's `pulseaudio` module, not `wireplumber`.** Ubuntu's Waybar is built for WirePlumber 0.4 and this system runs 0.5. The `pulseaudio` module works through PipeWire regardless.
+- **Idle.** After 15 minutes the screens turn off; any input turns them back on. Nothing locks or suspends because of inactivity.
+- **Suspend.** The screen does lock when you suspend the laptop or close the lid, so it does not wake up unlocked. To change that, remove the `before-sleep` line in the Sway config.
+- **Lid.** Closing it turns off the laptop screen. With an external monitor you can keep working; without one, the laptop suspends.
+
+## Troubleshooting
+
+- **Laptop screen very dark:** press the brightness up key. Brightness carries over from Plasma.
+- **Wi-Fi asks for a password once:** Plasma may have stored it in KWallet in a form that `nm-applet` does not find. Enter it again.
+- **An app asks you to log in again:** check that the wallet is running with `busctl --user status org.freedesktop.secrets`. If it is not, log out and back in, typing your password.
+- **Config error after editing:** run `sway --validate`.
+
+## Undo
+
+```sh
+# Remove the links (only if they are links to this repo)
+rm ~/.config/sway ~/.config/waybar ~/.config/xdg-desktop-portal/sway-portals.conf
+
+# Restore a backup, if the installer made one
+ls -d ~/.config/*.bak-* ~/.config/xdg-desktop-portal/*.bak-*
+# mv ~/.config/sway.bak-<date> ~/.config/sway
+
+# Uninstall what only Sway needs
+sudo apt remove sway swaybg swayidle swaylock foot waybar fuzzel mako-notifier \
+    grim slurp wl-clipboard brightnessctl playerctl pavucontrol blueman \
+    network-manager-gnome xdg-desktop-portal-wlr libnotify-bin
+
+# Then undo the Plasma adjustments
+systemctl --user unmask waybar.service mako.service foot-server.service foot-server.socket
+rm ~/.config/autostart/blueman.desktop
+rm ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service
+
+# And the Chrome launcher
+rm ~/.local/share/applications/google-chrome.desktop
+```
+
+`xwayland`, `jq`, `wireplumber`, `fonts-font-awesome`, `xdg-desktop-portal-gtk`, `polkit-kde-agent-1`, `libpam-kwallet5` and `socat` were there before Sway, and Plasma uses some of them, so leave them installed.
