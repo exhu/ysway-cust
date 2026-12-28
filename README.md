@@ -8,6 +8,12 @@ My personal swaywm customization (configs, scripts, tools).
 
 Then log out and choose **Sway** on the login screen. Packages, shortcuts, configuration and how to undo it: [tuxedo/tuxedo.md](tuxedo/tuxedo.md).
 
+### Why the power button and lid need sudo
+
+Most configs here are links from `~/.config`, so they need no root. The power button and lid are different: in Sway they are handled by `systemd-logind`, a system service that reads its settings only from system folders such as `/etc/systemd/`. The installer therefore uses sudo to copy [90-sway-power.conf](tuxedo/etc/systemd/logind.conf.d/90-sway-power.conf) there. Until it has run, the power button shuts the laptop down instead of suspending it. After editing the file, run the installer again.
+
+Plasma needs no sudo because it does not change the system settings. While you are logged in, its power service, PowerDevil, asks `systemd-logind` to leave the button and lid alone (an "inhibitor lock") and handles them itself, using settings from your home folder. Sway could do the same with `systemd-inhibit` and a key binding, but that needs a background process that must keep running, plus its own battery check for the lid. A system file is simpler.
+
 ## Common scripts
 
 These work on any system with Sway and Python 3. To list the shortcuts of the running Sway session:
@@ -28,7 +34,7 @@ Give each OS or computer its own directory, using `tuxedo/` as the example. The 
 | Unlocking them at login | `libpam-kwallet5`, plus `pam_kwallet_init` in the Sway config | The gnome-keyring PAM module (`libpam-gnome-keyring` on Debian and Ubuntu), in the PAM file of your login manager. KeePassXC is unlocked by hand |
 | Secrets for sandboxed apps, in `sway-portals.conf` | `org.freedesktop.impl.portal.Secret=kwallet` | `=gnome-keyring` |
 | Chrome and Chromium | `--password-store=kwallet6` | `--password-store=gnome-libsecret` |
-| SSH agent, `$with_agent` in the Sway config | `gpg-agent` socket | Any one agent: `gpg-agent`, `ssh-agent`, or `gcr-ssh-agent` from GNOME. Set `SSH_AUTH_SOCK` to its socket |
+| SSH agent, `$with_env` in the Sway config | `gpg-agent` socket | Any one agent: `gpg-agent`, `ssh-agent`, or `gcr-ssh-agent` from GNOME. Set `SSH_AUTH_SOCK` to its socket |
 | Admin password prompts | `polkit-kde-agent-1` | `mate-polkit` or `lxpolkit`, started from the Sway config |
 | Login screen | SDDM | Any that offers Wayland sessions, such as `greetd` or GDM, or run `sway` from a text console |
 
