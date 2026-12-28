@@ -71,6 +71,7 @@ Super is the key with the logo. Shortcuts are tied to physical keys, so they als
 | Super+D | App menu (fuzzel) | Same key, but opens `wmenu` |
 | Super+Shift+F | File manager (Dolphin) | Not used |
 | Super+Escape | Lock the screen | No lock shortcut. Super+L is taken by "focus right" |
+| Super+Pause | Suspend (sleep), on battery and on mains; locks the screen first | Not used |
 | Super+Space | Switch keyboard layout, as in Plasma | Switches focus between tiled and floating windows |
 | Super+Tab | Switch focus between tiled and floating windows | Not used |
 | Volume up / down / mute | Change volume by 5%, up to 100%; mute. Shows the level and plays a sound at that level | Not set |
@@ -81,7 +82,7 @@ Super is the key with the logo. Shortcuts are tied to physical keys, so they als
 | Shift+Print | Screenshot of a selected area; Escape cancels | Not set |
 | Alt+Print | Screenshot of the focused window | Not set |
 
-Screenshots are saved to `Pictures/Screenshots` and copied to the clipboard. Volume, media and brightness keys also work on the lock screen. The right Alt key is the Compose key, as in Plasma.
+Screenshots are saved to `Pictures/Screenshots` and copied to the clipboard. Volume, media and brightness keys and Super+Pause also work on the lock screen. The right Alt key is the Compose key, as in Plasma.
 
 ### Sway defaults, unchanged
 
@@ -151,6 +152,7 @@ Monitors that are off, such as the laptop screen while an external monitor is in
 | Idle for 10 minutes | Screens off | Nothing |
 | Idle for 15 minutes | Suspend | Screens off |
 | Power button | Suspend | Suspend |
+| Super+Pause | Suspend | Suspend |
 | Close the lid | Suspend | Nothing |
 | Close the lid with an external monitor connected | Nothing | Nothing |
 

@@ -189,6 +189,9 @@ bindsym --to-code $mod+r mode "resize"
 ## Lock
 bindsym --to-code $mod+Escape exec $lock
 
+## Suspend, on battery and on mains (swayidle locks the screen first)
+bindsym --locked $mod+Pause exec systemctl suspend
+
 ## Volume and media keys (--locked: also work on the lock screen)
 bindsym --locked XF86AudioRaiseVolume exec $volume up
 bindsym --locked XF86AudioLowerVolume exec $volume down
