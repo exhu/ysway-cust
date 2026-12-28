@@ -38,6 +38,7 @@ Run it as your normal user; it asks for your sudo password to install packages. 
 | `jq` | Reads Sway's window list to find the focused window | same script |
 | **Brightness and sound** | | |
 | `brightnessctl` | Changes screen brightness | sway config, key bindings |
+| `brightness-udev` | Lets users in the `video` group change brightness without root. Without it, the brightness keys do nothing | n/a |
 | `playerctl` | Play, pause, next and previous for media players and browsers | sway config, key bindings |
 | `wireplumber` | Provides `wpctl`, which changes volume. Already used by Plasma | sway config, key bindings |
 | `pavucontrol` | Sound settings window: choose outputs, volume per app | Defaults |
@@ -149,6 +150,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 ## Troubleshooting
 
 - **Laptop screen very dark:** press the brightness up key. Brightness carries over from Plasma.
+- **Brightness keys do nothing:** run `brightnessctl -c backlight set 5%+` in a terminal. If it says "Permission denied", check that `brightness-udev` is installed and that `groups` lists `video`.
 - **Wi-Fi asks for a password once:** Plasma may have stored it in KWallet in a form that `nm-applet` does not find. Enter it again.
 - **An app asks you to log in again:** check that the wallet is running with `busctl --user status org.freedesktop.secrets`. If it is not, log out and back in, typing your password.
 - **Config error after editing:** run `sway --validate`.
@@ -165,7 +167,7 @@ ls -d ~/.config/*.bak-* ~/.config/xdg-desktop-portal/*.bak-*
 
 # Uninstall what only Sway needs
 sudo apt remove sway swaybg swayidle swaylock foot waybar fuzzel mako-notifier \
-    grim slurp wl-clipboard brightnessctl playerctl pavucontrol blueman \
+    grim slurp wl-clipboard brightnessctl brightness-udev playerctl pavucontrol blueman \
     network-manager-gnome xdg-desktop-portal-wlr libnotify-bin
 
 # Then undo the Plasma adjustments

@@ -16,8 +16,8 @@ PACKAGES=(
     fuzzel mako-notifier libnotify-bin
     # Screenshots and clipboard
     grim slurp wl-clipboard jq
-    # Brightness, media keys, sound
-    brightnessctl playerctl pavucontrol wireplumber
+    # Brightness (brightness-udev: permission to change it without root), media keys, sound
+    brightnessctl brightness-udev playerctl pavucontrol wireplumber
     # Tray applets
     blueman network-manager-gnome
     # Screen sharing, file dialogs, admin password prompts
