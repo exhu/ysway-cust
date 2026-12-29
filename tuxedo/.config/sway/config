@@ -36,6 +36,7 @@ output * bg /usr/share/wallpapers/DarkestHour/contents/images/2560x1440.jpg fill
 output eDP-1 scale 2
 # Named by make, model and serial, because port names such as DP-6 can change
 output "Dell Inc. DELL U2724DE 3MTC834" mode 2560x1440@120Hz
+output "Dell Inc. DELL U2724DE 3MTC834" adaptive_sync on
 # scripts/auto-laptop-screen.sh (see Autostart) turns eDP-1 off while an external
 # monitor is in use. Closing the lid without one suspends on battery.
 
