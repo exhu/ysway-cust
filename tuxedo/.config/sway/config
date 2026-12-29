@@ -29,7 +29,10 @@ smart_borders on
 client.focused #89b4fa #313244 #cdd6f4 #89b4fa #89b4fa
 
 ### Displays (list them: swaymsg -t get_outputs)
+# The lock screen uses the same picture: ~/.config/swaylock/config
+# The plain colour stays if the picture is missing.
 output * bg #1e1e2e solid_color
+output * bg /usr/share/wallpapers/DarkestHour/contents/images/2560x1440.jpg fill #1e1e2e
 output eDP-1 scale 2
 # Named by make, model and serial, because port names such as DP-6 can change
 output "Dell Inc. DELL U2724DE 3MTC834" mode 2560x1440@120Hz

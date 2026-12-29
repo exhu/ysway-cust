@@ -13,6 +13,8 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 PACKAGES=(
     # Core session: compositor, wallpaper, idle timer, lock, X11 apps, terminal and its shell, bar, icons
     sway swaybg swayidle swaylock xwayland foot fish waybar fonts-font-awesome
+    # Wallpaper for the background and lock screen (already part of TUXEDO OS)
+    plasma-workspace-wallpapers
     # App menu and notifications
     fuzzel mako-notifier libnotify-bin
     # Screenshots and clipboard

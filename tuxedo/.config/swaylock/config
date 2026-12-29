@@ -1,8 +1,10 @@
 # Lock screen. Reference: man 1 swaylock (options without the leading --)
 # Changes apply the next time the screen locks.
 
+# Same picture as the Sway background. The colour shows if the file is missing.
+image=/usr/share/wallpapers/DarkestHour/contents/images/2560x1440.jpg
+scaling=fill
 color=1e1e2e
-# For a picture instead: image=/path/to/picture
 
 # Show the ring all the time, not only while typing
 indicator-idle-visible

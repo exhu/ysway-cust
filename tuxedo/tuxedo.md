@@ -20,7 +20,8 @@ Run it as your normal user; it asks for your sudo password to install packages a
 |---|---|---|
 | **Core** | | |
 | `sway` | The window manager itself | `.config/sway/config` |
-| `swaybg` | Draws the desktop background (a plain dark colour here) | sway config, `output * bg` |
+| `swaybg` | Draws the desktop background (the DarkestHour wallpaper here, also used by the lock screen) | sway config, `output * bg` |
+| `plasma-workspace-wallpapers` | Contains the DarkestHour wallpaper. Already part of TUXEDO OS | sway config, `output * bg`, and `.config/swaylock/config` |
 | `swayidle` | Runs commands when you are inactive: screens off, and suspend on battery | sway config, last section |
 | `swaylock` | The lock screen; type your login password and press Enter. It shows a ring with the keyboard layout, Caps Lock state and failed attempts | `.config/swaylock/config` |
 | `xwayland` | Lets older X11 apps run in Sway | Defaults |
