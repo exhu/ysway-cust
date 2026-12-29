@@ -120,7 +120,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 | `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
 | `.config/sway/scripts/idle-power.sh` | What happens when you are idle, on battery and on mains |
 | `.config/sway/scripts/print-outputs.sh` | Prints the current monitor layout as Sway config lines |
-| `.config/foot/foot.ini` | Terminal shell (fish) and font size (12). Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
+| `.config/foot/foot.ini` | Terminal shell (fish) and font (Google Sans Code, size 12). The installer does not install this font: on a new system, put its files in `~/.local/share/fonts`, or set `font=monospace:size=12`. Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
 | `.config/waybar/style.css` | Bar colours and spacing |
 | `.config/mako/config` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
