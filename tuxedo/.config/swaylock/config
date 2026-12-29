@@ -1,0 +1,22 @@
+# Lock screen. Reference: man 1 swaylock (options without the leading --)
+# Changes apply the next time the screen locks.
+
+color=1e1e2e
+# For a picture instead: image=/path/to/picture
+
+# Show the ring all the time, not only while typing
+indicator-idle-visible
+show-keyboard-layout
+show-failed-attempts
+indicator-caps-lock
+
+font=Noto Sans
+indicator-radius=100
+indicator-thickness=8
+
+inside-color=313244
+ring-color=45475a
+key-hl-color=89b4fa
+bs-hl-color=f38ba8
+text-color=cdd6f4
+line-uses-inside

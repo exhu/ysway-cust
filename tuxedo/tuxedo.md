@@ -22,7 +22,7 @@ Run it as your normal user; it asks for your sudo password to install packages a
 | `sway` | The window manager itself | `.config/sway/config` |
 | `swaybg` | Draws the desktop background (a plain dark colour here) | sway config, `output * bg` |
 | `swayidle` | Runs commands when you are inactive: screens off, and suspend on battery | sway config, last section |
-| `swaylock` | The lock screen; unlock with your login password | sway config, `$lock` |
+| `swaylock` | The lock screen; type your login password and press Enter. It shows a ring with the keyboard layout, Caps Lock state and failed attempts | `.config/swaylock/config` |
 | `xwayland` | Lets older X11 apps run in Sway | Defaults |
 | `foot` | Terminal: small, fast, made for Wayland | `.config/foot/foot.ini` |
 | `fish` | The shell that foot starts. The login shell is not changed | foot config, `shell` |
@@ -123,6 +123,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
 | `.config/waybar/style.css` | Bar colours and spacing |
 | `.config/mako/config` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
+| `.config/swaylock/config` | How the lock screen looks. Applies the next time the screen locks |
 | `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
 | `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`, not linked: run the installer again after editing |
 
@@ -217,7 +218,7 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 
 ```sh
 # Remove the links (only if they are links to this repo)
-rm ~/.config/sway ~/.config/foot ~/.config/waybar ~/.config/mako ~/.config/xdg-desktop-portal/sway-portals.conf
+rm ~/.config/sway ~/.config/foot ~/.config/waybar ~/.config/mako ~/.config/swaylock ~/.config/xdg-desktop-portal/sway-portals.conf
 
 # Restore a backup, if the installer made one
 ls -d ~/.config/*.bak-* ~/.config/xdg-desktop-portal/*.bak-*

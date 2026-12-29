@@ -14,7 +14,7 @@ set $with_env env $kde_env SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/gnup
 set $term $with_env foot
 set $menu $with_env fuzzel --terminal='foot -e'
 set $files $with_env dolphin --new-window
-set $lock swaylock -f -c 1e1e2e
+set $lock swaylock -f
 set $screenshot ~/.config/sway/scripts/screenshot.sh
 set $idle_power ~/.config/sway/scripts/idle-power.sh
 set $volume ~/.config/sway/scripts/volume.sh
