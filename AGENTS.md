@@ -5,27 +5,29 @@ Personal Sway (swaywm) install scripts and configs, one top-level directory per 
 ## Where things go
 
 - `tuxedo/`: everything for the TUXEDO laptop (TUXEDO OS 24.04, Plasma and SDDM), and only for it. Never put its configs or scripts anywhere else in the repo.
+- `debian/`: everything for a minimal Debian 13 without a desktop or login manager, started from a text console. No KDE packages.
 - `common/`: scripts that work on every system, in `common/scripts/`. Nothing here may depend on one system's setup.
 - Another OS or computer gets its own sibling directory with the same structure.
 - The root holds only general files: `README.md`, `AGENTS.md`, `CLAUDE.md`, `TODO.md`.
 
-Inside `tuxedo/`:
+Inside each system directory (`<system>` is `tuxedo` or `debian`):
 
 | What | Where |
 |---|---|
-| Packages and setup steps | `tuxedo-install-sway.sh` |
+| Packages and setup steps | `<system>-install-sway.sh` |
 | App configs | `.config/<app>/`, mirroring `~/.config` |
 | Helper scripts used by Sway | `.config/sway/scripts/` |
 | System files, copied to `/etc` by the installer | `etc/`, mirroring `/etc` |
-| Explanations for the user | `tuxedo.md` |
+| Explanations for the user | `<system>.md` |
 
 ## Rules
 
 - `~/.config` links into this repo. Edit the repo files, and remember that edits affect the live session.
 - A new app config also needs a `link_config` line in the installer.
 - The installer must stay safe to re-run, and must back up existing files before replacing them.
-- Plasma must keep working. Check whether a new package starts itself in every session (`/etc/xdg/autostart`, systemd user services, D-Bus services); if so, turn that off in `keep_plasma_clean`.
-- Any change to packages, shortcuts or behaviour also updates `tuxedo.md`.
+- `tuxedo/` and `debian/` do not share files. When you change something that both have, check whether the other needs it too.
+- In `tuxedo/`, Plasma must keep working. Check whether a new package starts itself in every session (`/etc/xdg/autostart`, systemd user services, D-Bus services); if so, turn that off in `keep_plasma_clean`.
+- Any change to packages, shortcuts or behaviour also updates that system's `<system>.md`.
 - Shortcuts on letter keys use `bindsym --to-code`, so they work in the Russian layout.
 - Saved logins must work in Sway: a new system needs a Secret Service, its unlock at login, and an SSH agent. See "Setting up another system" in `README.md`.
 - No passwords, tokens or other secrets in configs.
@@ -33,10 +35,11 @@ Inside `tuxedo/`:
 ## Checks
 
 ```sh
-bash -n tuxedo/tuxedo-install-sway.sh
-bash -n tuxedo/.config/sway/scripts/screenshot.sh
+for f in */*-install-sway.sh */.config/sway/scripts/*.sh; do bash -n "$f" || echo "FAILED: $f"; done
 python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' common/scripts/list-shortcuts.py
 WLR_BACKENDS=headless sway --validate --config tuxedo/.config/sway/config
+# On a system without Debian's wallpaper, an error about that file alone is expected
+WLR_BACKENDS=headless sway --validate --config debian/.config/sway/config
 ```
 
 ## Git

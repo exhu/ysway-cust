@@ -1,0 +1,249 @@
+# Sway config for Debian. Explained in debian.md; reference: man 5 sway
+# Reload after editing: Super+Shift+c
+
+### Variables
+set $mod Mod4
+set $left h
+set $down j
+set $up k
+set $right l
+# Sway is started from a text console, which sets the session type to "tty". Tell
+# apps such as Chrome that this is Wayland. Also use the SSH agent that comes with
+# gnome-keyring, unless the session already has one.
+set $session_env XDG_CURRENT_DESKTOP=sway XDG_SESSION_TYPE=wayland SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/gcr/ssh}"
+set $with_env env $session_env
+set $term $with_env foot
+set $menu $with_env fuzzel --terminal='foot -e'
+set $files $with_env thunar
+set $lock swaylock -f
+set $screenshot ~/.config/sway/scripts/screenshot.sh
+set $idle_power ~/.config/sway/scripts/idle-power.sh
+set $volume ~/.config/sway/scripts/volume.sh
+set $brightness ~/.config/sway/scripts/brightness.sh
+
+### Appearance
+font pango:Noto Sans 10
+default_border pixel 2
+default_floating_border normal 2
+gaps inner 4
+smart_gaps on
+smart_borders on
+client.focused #89b4fa #313244 #cdd6f4 #89b4fa #89b4fa
+
+### Displays (list them: swaymsg -t get_outputs)
+# The lock screen uses the same picture: ~/.config/swaylock/config
+# The plain colour stays if the picture is missing.
+output * bg #1e1e2e solid_color
+output * bg /usr/share/backgrounds/sway/Sway_Wallpaper_Blue_2048x1536.png fill #1e1e2e
+# On a high-resolution laptop screen, make everything larger:
+# output eDP-1 scale 2
+# Named by make, model and serial, because port names such as DP-6 can change
+output "Dell Inc. DELL U2724DE 3MTC834" mode 2560x1440@120Hz
+output "Dell Inc. DELL U2724DE 3MTC834" adaptive_sync on
+# scripts/auto-laptop-screen.sh (see Autostart) turns eDP-1 off while an external
+# monitor is in use. Closing the lid without one suspends on battery.
+
+### Input (list devices: swaymsg -t get_inputs)
+input type:keyboard {
+    xkb_layout us,by
+    xkb_variant ,ru
+    xkb_options compose:ralt,grp:win_space_toggle
+}
+input type:touchpad {
+    tap enabled
+    natural_scroll enabled
+    dwt enabled
+}
+
+### Key bindings
+# --to-code ties shortcuts to physical keys, so they also work while the
+# Russian layout is active.
+
+## Basics:
+# Start a terminal
+bindsym --to-code $mod+Return exec $term
+
+# Kill focused window
+bindsym --to-code $mod+Shift+q kill
+
+# Start your launcher
+bindsym --to-code $mod+d exec $menu
+
+# File manager
+bindsym --to-code $mod+Shift+f exec $files
+
+# Drag floating windows by holding down $mod and left mouse button.
+# Resize them with right mouse button + $mod.
+# Despite the name, also works for non-floating windows.
+# Change normal to inverse to use left mouse button for resizing and right
+# mouse button for dragging.
+floating_modifier $mod normal
+
+# Reload the configuration file
+bindsym --to-code $mod+Shift+c reload
+
+# Exit sway (logs you out of your Wayland session)
+bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+
+## Moving around:
+# Move your focus around
+bindsym --to-code $mod+$left focus left
+bindsym --to-code $mod+$down focus down
+bindsym --to-code $mod+$up focus up
+bindsym --to-code $mod+$right focus right
+# Or use $mod+[up|down|left|right]
+bindsym --to-code $mod+Left focus left
+bindsym --to-code $mod+Down focus down
+bindsym --to-code $mod+Up focus up
+bindsym --to-code $mod+Right focus right
+
+# Move the focused window with the same, but add Shift
+bindsym --to-code $mod+Shift+$left move left
+bindsym --to-code $mod+Shift+$down move down
+bindsym --to-code $mod+Shift+$up move up
+bindsym --to-code $mod+Shift+$right move right
+# Ditto, with arrow keys
+bindsym --to-code $mod+Shift+Left move left
+bindsym --to-code $mod+Shift+Down move down
+bindsym --to-code $mod+Shift+Up move up
+bindsym --to-code $mod+Shift+Right move right
+
+## Workspaces:
+# Switch to workspace
+bindsym --to-code $mod+1 workspace number 1
+bindsym --to-code $mod+2 workspace number 2
+bindsym --to-code $mod+3 workspace number 3
+bindsym --to-code $mod+4 workspace number 4
+bindsym --to-code $mod+5 workspace number 5
+bindsym --to-code $mod+6 workspace number 6
+bindsym --to-code $mod+7 workspace number 7
+bindsym --to-code $mod+8 workspace number 8
+bindsym --to-code $mod+9 workspace number 9
+bindsym --to-code $mod+0 workspace number 10
+# Move focused container to workspace
+bindsym --to-code $mod+Shift+1 move container to workspace number 1
+bindsym --to-code $mod+Shift+2 move container to workspace number 2
+bindsym --to-code $mod+Shift+3 move container to workspace number 3
+bindsym --to-code $mod+Shift+4 move container to workspace number 4
+bindsym --to-code $mod+Shift+5 move container to workspace number 5
+bindsym --to-code $mod+Shift+6 move container to workspace number 6
+bindsym --to-code $mod+Shift+7 move container to workspace number 7
+bindsym --to-code $mod+Shift+8 move container to workspace number 8
+bindsym --to-code $mod+Shift+9 move container to workspace number 9
+bindsym --to-code $mod+Shift+0 move container to workspace number 10
+# Note: workspaces can have any name you want, not just numbers.
+# We just use 1-10 as the default.
+
+## Layout stuff:
+# You can "split" the current object of your focus with
+# $mod+b or $mod+v, for horizontal and vertical splits
+# respectively.
+bindsym --to-code $mod+b splith
+bindsym --to-code $mod+v splitv
+
+# Switch the current container between different layout styles
+bindsym --to-code $mod+s layout stacking
+bindsym --to-code $mod+w layout tabbed
+bindsym --to-code $mod+e layout toggle split
+
+# Make the current focus fullscreen
+bindsym --to-code $mod+f fullscreen
+
+# Toggle the current focus between tiling and floating mode
+bindsym --to-code $mod+Shift+space floating toggle
+
+# Swap focus between the tiling area and the floating area
+# (Sway default is $mod+space, used here to switch keyboard layout)
+bindsym --to-code $mod+Tab focus mode_toggle
+
+# Move focus to the parent container
+bindsym --to-code $mod+a focus parent
+
+## Scratchpad:
+# Sway has a "scratchpad", which is a bag of holding for windows.
+# You can send windows there and get them back later.
+
+# Move the currently focused window to the scratchpad
+bindsym --to-code $mod+Shift+minus move scratchpad
+
+# Show the next scratchpad window or hide the focused scratchpad window.
+# If there are multiple scratchpad windows, this command cycles through them.
+bindsym --to-code $mod+minus scratchpad show
+
+## Resizing containers:
+mode "resize" {
+    # left will shrink the containers width
+    # right will grow the containers width
+    # up will shrink the containers height
+    # down will grow the containers height
+    bindsym --to-code $left resize shrink width 10px
+    bindsym --to-code $down resize grow height 10px
+    bindsym --to-code $up resize shrink height 10px
+    bindsym --to-code $right resize grow width 10px
+
+    # Ditto, with arrow keys
+    bindsym --to-code Left resize shrink width 10px
+    bindsym --to-code Down resize grow height 10px
+    bindsym --to-code Up resize shrink height 10px
+    bindsym --to-code Right resize grow width 10px
+
+    # Return to default mode
+    bindsym --to-code Return mode "default"
+    bindsym --to-code Escape mode "default"
+}
+bindsym --to-code $mod+r mode "resize"
+
+## Lock
+bindsym --to-code $mod+Escape exec $lock
+
+## Suspend, on battery and on mains (swayidle locks the screen first)
+bindsym --locked $mod+Pause exec systemctl suspend
+
+## Volume and media keys (--locked: also work on the lock screen)
+bindsym --locked XF86AudioRaiseVolume exec $volume up
+bindsym --locked XF86AudioLowerVolume exec $volume down
+bindsym --locked XF86AudioMute exec $volume mute
+bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+bindsym --locked XF86AudioPlay exec playerctl play-pause
+bindsym --locked XF86AudioPause exec playerctl play-pause
+bindsym --locked XF86AudioNext exec playerctl next
+bindsym --locked XF86AudioPrev exec playerctl previous
+
+## Brightness (the minimum is about 1%, so the screen never goes fully dark)
+bindsym --locked XF86MonBrightnessUp exec $brightness up
+bindsym --locked XF86MonBrightnessDown exec $brightness down
+
+## Screenshots
+bindsym Print exec $screenshot full
+bindsym Shift+Print exec $screenshot area
+bindsym Mod1+Print exec $screenshot window
+
+### Status bar (configured in ~/.config/waybar)
+bar {
+    swaybar_command waybar
+}
+
+### Autostart
+# Tell portals (screen sharing, file dialogs) that this session is Sway, and
+# pass the session settings to apps started through D-Bus or systemd
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK $session_env
+# Laptop screen off while an external monitor is in use, on otherwise
+exec ~/.config/sway/scripts/auto-laptop-screen.sh
+exec mako
+exec nm-applet --indicator
+exec blueman-applet
+exec lxpolkit
+
+# Idle on battery: screens off after 10 minutes, suspend after 15.
+# Idle on mains: screens off after 15 minutes, no suspend.
+# Locks only before a suspend, whatever caused it, or with the lock shortcut.
+# The power button and lid are set in etc/systemd/logind.conf.d (see debian.md).
+exec swayidle -w \
+    timeout 600 '$idle_power dim' \
+    resume '$idle_power active' \
+    timeout 900 '$idle_power idle' \
+    resume '$idle_power active' \
+    before-sleep '$lock' \
+    after-resume '$idle_power woke'
+
+include /etc/sway/config.d/*

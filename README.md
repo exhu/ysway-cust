@@ -8,9 +8,19 @@ My personal swaywm customization (configs, scripts, tools).
 
 Then log out and choose **Sway** on the login screen. Packages, shortcuts, configuration and how to undo it: [tuxedo/tuxedo.md](tuxedo/tuxedo.md).
 
-### Why the power button and lid need sudo
+## Minimal Debian 13
 
-Most configs here are links from `~/.config`, so they need no root. The power button and lid are different: in Sway they are handled by `systemd-logind`, a system service that reads its settings only from system folders such as `/etc/systemd/`. The installer therefore uses sudo to copy [90-sway-power.conf](tuxedo/etc/systemd/logind.conf.d/90-sway-power.conf) there. Until it has run, the power button shuts the laptop down instead of suspending it. After editing the file, run the installer again.
+For a Debian installed without a desktop, which starts in a text console:
+
+```sh
+./debian/debian-install-sway.sh
+```
+
+Then log out, log in again and type `sway`. Packages, shortcuts, configuration, starting Sway automatically and how to undo it: [debian/debian.md](debian/debian.md).
+
+## Why the power button and lid need sudo
+
+Most configs here are links from `~/.config`, so they need no root. The power button and lid are different: in Sway they are handled by `systemd-logind`, a system service that reads its settings only from system folders such as `/etc/systemd/`. The installer therefore uses sudo to copy `90-sway-power.conf` there ([TUXEDO](tuxedo/etc/systemd/logind.conf.d/90-sway-power.conf), [Debian](debian/etc/systemd/logind.conf.d/90-sway-power.conf)). Until it has run, the power button shuts the laptop down instead of suspending it. After editing the file, run the installer again.
 
 Plasma needs no sudo because it does not change the system settings. While you are logged in, its power service, PowerDevil, asks `systemd-logind` to leave the button and lid alone (an "inhibitor lock") and handles them itself, using settings from your home folder. Sway could do the same with `systemd-inhibit` and a key binding, but that needs a background process that must keep running, plus its own battery check for the lid. A system file is simpler.
 
@@ -26,12 +36,12 @@ It shows the config Sway has loaded, so reload Sway to see your latest edits.
 
 ## Setting up another system
 
-Give each OS or computer its own directory, using `tuxedo/` as the example. The TUXEDO setup borrows several things from KDE Plasma. On a system without KDE, choose a replacement for each:
+Give each OS or computer its own directory, using `tuxedo/` as the example for a system with KDE Plasma, or `debian/` for one without a desktop. The TUXEDO setup borrows several things from Plasma. On a system without KDE, choose a replacement for each:
 
 | Needed for | On TUXEDO (KDE) | Without KDE |
 |---|---|---|
 | Saved logins (Secret Service) | KWallet | `gnome-keyring`, or KeePassXC with its Secret Service option turned on |
-| Unlocking them at login | `libpam-kwallet5`, plus `pam_kwallet_init` in the Sway config | The gnome-keyring PAM module (`libpam-gnome-keyring` on Debian and Ubuntu), in the PAM file of your login manager. KeePassXC is unlocked by hand |
+| Unlocking them at login | `libpam-kwallet5`, plus `pam_kwallet_init` in the Sway config | The gnome-keyring PAM module (`libpam-gnome-keyring` on Debian and Ubuntu), in the PAM file of your login manager, or in `/etc/pam.d/login` for a text console. KeePassXC is unlocked by hand |
 | Secrets for sandboxed apps, in `sway-portals.conf` | `org.freedesktop.impl.portal.Secret=kwallet` | `=gnome-keyring` |
 | Chrome and Chromium | `--password-store=kwallet6` | `--password-store=gnome-libsecret` |
 | SSH agent, `$with_env` in the Sway config | `gpg-agent` socket | Any one agent: `gpg-agent`, `ssh-agent`, or `gcr-ssh-agent` from GNOME. Set `SSH_AUTH_SOCK` to its socket |
@@ -40,7 +50,7 @@ Give each OS or computer its own directory, using `tuxedo/` as the example. The 
 
 Notes:
 
-- **PAM module, for gnome-keyring:** the login manager's file in `/etc/pam.d/` needs `auth optional pam_gnome_keyring.so` and `session optional pam_gnome_keyring.so auto_start`. Some distributions add these for you. Keep a root shell open while editing PAM files, because a mistake can lock you out.
+- **PAM module, for gnome-keyring:** the login manager's file in `/etc/pam.d/` (`login` for a text console) needs `auth optional pam_gnome_keyring.so` and `session optional pam_gnome_keyring.so auto_start`. Some distributions add these for you, but Debian does not for the text console. Keep a root shell open while editing PAM files, because a mistake can lock you out.
 - **Run only one Secret Service.** If KWallet and gnome-keyring are both installed, turn one off.
 - **Type your password at login.** Automatic or fingerprint login leaves the keyring locked.
 - **Without any keyring**, some apps ask you to log in every time, and others save logins with little or no encryption. Tools that keep logins in files, such as Claude Code, are not affected.
