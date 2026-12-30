@@ -130,7 +130,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 
 ### Monitors
 
-The laptop screen uses 200% scale, as in Plasma. It turns off when you connect an external monitor and back on when you disconnect the last one; its windows move to the screen that is on. This is done by `auto-laptop-screen.sh`, which runs in the background. To use both screens at once, stop it with `pkill -f auto-laptop-screen.sh` and run `swaymsg output eDP-1 enable`; it starts again the next time you log in, not when you reload Sway. To always use both, remove its `exec` line from the Sway config.
+The laptop screen uses 200% scale, as in Plasma. It turns off about a second after you connect an external monitor (the delay avoids distorted windows after a suspend, a Sway 1.9 bug) and back on when you disconnect the last one; its windows move to the screen that is on. This is done by `auto-laptop-screen.sh`, which runs in the background. To use both screens at once, stop it with `pkill -f auto-laptop-screen.sh` and run `swaymsg output eDP-1 enable`; it starts again the next time you log in, not when you reload Sway. To always use both, remove its `exec` line from the Sway config.
 
 The Dell U2724DE runs at 120 Hz (its own default is 60 Hz), set by its `output` line in the Sway config. Other monitors use their default mode.
 
