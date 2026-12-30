@@ -34,6 +34,10 @@ These work on any system with Sway and Python 3. To list the shortcuts of the ru
 
 It shows the config Sway has loaded, so reload Sway to see your latest edits.
 
+## swaywzd
+
+A text interface for choosing keyboard layouts and the shortcut that switches them. Building it needs the Odin compiler: [swaywzd/README.md](swaywzd/README.md).
+
 ## Setting up another system
 
 Give each OS or computer its own directory, using `tuxedo/` as the example for a system with KDE Plasma, or `debian/` for one without a desktop. The TUXEDO setup borrows several things from Plasma. On a system without KDE, choose a replacement for each:

@@ -7,6 +7,7 @@ Personal Sway (swaywm) install scripts and configs, one top-level directory per 
 - `tuxedo/`: everything for the TUXEDO laptop (TUXEDO OS 24.04, Plasma and SDDM), and only for it. Never put its configs or scripts anywhere else in the repo.
 - `debian/`: everything for a minimal Debian 13 without a desktop or login manager, started from a text console. No KDE packages.
 - `common/`: scripts that work on every system, in `common/scripts/`. Nothing here may depend on one system's setup.
+- `swaywzd/`: a TUI program in Odin that edits the Sway config (`keyboard.conf` so far). It uses the `ovisiotui` library in `../ovisiotui` and follows its code style. It works on every system, and the installers do not depend on it.
 - Another OS or computer gets its own sibling directory with the same structure.
 - The root holds only general files: `README.md`, `AGENTS.md`, `CLAUDE.md`, `TODO.md`.
 
@@ -40,6 +41,7 @@ python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' common/scripts
 WLR_BACKENDS=headless sway --validate --config tuxedo/.config/sway/config
 # On a system without Debian's wallpaper, an error about that file alone is expected
 WLR_BACKENDS=headless sway --validate --config debian/.config/sway/config
+make -C swaywzd fmt lines80 check test   # after changing swaywzd
 ```
 
 ## Git

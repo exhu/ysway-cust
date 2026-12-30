@@ -1,0 +1,54 @@
+// swaywzd: a text interface for configuring Sway.
+package main
+
+import tui "../../ovisiotui"
+import "core:fmt"
+import "core:os"
+
+USAGE :: `Usage: swaywzd [--config FILE]
+
+Choose keyboard layouts and the shortcut that switches them in Sway.
+
+  --config FILE  the file to edit, instead of keyboard.conf in Sway's
+                 config directory (~/.config/sway)
+  --help         show this help`
+
+main :: proc() {
+	context.allocator = tui.memcheck_begin()
+	// Returning from run (instead of exiting there) runs all its defers, and
+	// the leak report needs main to return too.
+	if message := run(os.args[1:]); message != "" {
+		fmt.eprintln("swaywzd:", message)
+		when !tui.TRACK_MEMORY {
+			os.exit(1)
+		}
+	}
+}
+
+// Returns an error message (temp allocated), "" on success.
+run :: proc(args: []string) -> string {
+	path: string
+	for i := 0; i < len(args); i += 1 {
+		switch args[i] {
+		case "--help", "-h":
+			fmt.println(USAGE)
+			return ""
+		case "--config":
+			i += 1
+			if i == len(args) {
+				return "--config needs a file name"
+			}
+			path = args[i]
+		case:
+			return fmt.tprintf("unknown argument %q; see --help", args[i])
+		}
+	}
+	if path == "" {
+		path = keyboard_conf_default_path(context.temp_allocator)
+		if path == "" {
+			return "cannot find the config directory: HOME is not set"
+		}
+	}
+	// The path outlives the event loop, which frees the temp allocator.
+	return keyboard_run(path)
+}
