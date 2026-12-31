@@ -1,7 +1,7 @@
 package main
 
-// The keyboard screen: available layouts on the left, the chosen ones and the
-// shortcuts that switch between them on the right.
+// The keyboard screen: available layouts and the chosen ones at the top, XKB
+// options (layout switching, Compose key and others) at the bottom.
 
 import tui "../../ovisiotui"
 import sa "core:container/small_array"
@@ -24,13 +24,19 @@ CMD_QUIT :: 105
 @(private = "file")
 LIST_AVAILABLE :: 200
 @(private = "file")
-LIST_SWITCHES :: 201
+LIST_GROUPS :: 201
+@(private = "file")
+LIST_OPTIONS :: 202
 
 @(private = "file")
 ID_DISCARD :: 300
 
 @(private = "file")
 MESSAGE_WIDTH :: 60
+@(private = "file")
+DETAIL_LINES :: 3
+@(private = "file")
+DETAIL_WIDTH :: 40 // until the real width is known
 
 Keyboard_Screen :: struct {
 	app:     ^tui.App,
@@ -48,14 +54,19 @@ Keyboard_Screen :: struct {
 	available:      tui.List_Model,
 	available_rows: [dynamic]int, // indices into catalog.layouts
 	chosen:         tui.List_Model,
-	switches:       tui.List_Model,
-	switch_codes:   [dynamic]string,
+	groups:         tui.List_Model, // catalog.groups, then `unknown`
+	group_shown:    int, // the group in `option_rows`
+	options:        tui.List_Model,
+	option_rows:    [dynamic]Xkb_Option, // of the selected group
+	unknown:        [dynamic]string, // from the file, not in the catalog
+	detail:         tui.Text_Model, // the selected option in full
 	info:           tui.Text_Model,
 
 	// Owned by the desktop.
 	filter_input:  ^tui.Text_Input,
 	available_box: ^tui.List_Box,
 	chosen_box:    ^tui.List_Box,
+	options_box:   ^tui.List_Box,
 }
 
 // Load everything and run the screen until the user quits. Returns an error
@@ -105,28 +116,20 @@ keyboard_screen_init :: proc(
 	s.filter_seen = tui.watch(&s.filter)
 	tui.list_model_init(&s.available)
 	tui.list_model_init(&s.chosen)
-	tui.list_model_init(&s.switches)
+	tui.list_model_init(&s.groups)
+	tui.list_model_init(&s.options)
+	tui.text_model_init(&s.detail)
 	tui.text_model_init(&s.info)
 
-	for o in catalog.switches {
-		append(&s.switch_codes, o.code)
-	}
 	for option in sa.slice(&s.current.options) {
-		if strings.has_prefix(option, SWITCH_PREFIX) &&
-		   !slice.contains(s.switch_codes[:], option) {
-			append(&s.switch_codes, option)
+		if !xkb_option_known(catalog, option) {
+			append(&s.unknown, option)
 		}
 	}
+	s.group_shown = -1
 
 	build_widgets(s)
 	refresh(s)
-	// Start at the first shortcut in use, which may be far down the list.
-	for code, i in s.switch_codes {
-		if slice.contains(sa.slice(&s.current.options), code) {
-			tui.list_model_set_selected(&s.switches, i)
-			break
-		}
-	}
 }
 
 // Destroy after the App, whose widgets use the models.
@@ -134,10 +137,13 @@ keyboard_screen_destroy :: proc(s: ^Keyboard_Screen) {
 	tui.text_model_destroy(&s.filter)
 	tui.list_model_destroy(&s.available)
 	tui.list_model_destroy(&s.chosen)
-	tui.list_model_destroy(&s.switches)
+	tui.list_model_destroy(&s.groups)
+	tui.list_model_destroy(&s.options)
+	tui.text_model_destroy(&s.detail)
 	tui.text_model_destroy(&s.info)
 	delete(s.available_rows)
-	delete(s.switch_codes)
+	delete(s.option_rows)
+	delete(s.unknown)
 }
 
 @(private = "file")
@@ -164,22 +170,32 @@ build_widgets :: proc(s: ^Keyboard_Screen) {
 		),
 	)
 
-	switches := tui.new_list_box(&s.switches)
-	switches.id = LIST_SWITCHES
-	switches.no_typeahead = true
+	groups := tui.new_list_box(&s.groups)
+	groups.id = LIST_GROUPS
+	groups.no_typeahead = true
 
-	right := tui.new_split(
-		false,
-		tui.new_pane("Your layouts (up to 4)", chosen),
-		tui.new_pane("Switch layouts with", switches),
-		0.4,
-	)
-	root := tui.new_split(
+	s.options_box = tui.new_list_box(&s.options)
+	s.options_box.id = LIST_OPTIONS
+	s.options_box.no_typeahead = true
+	detail := tui.new_label(&s.detail)
+	detail.plain = true
+	options := tui.vbox(0)
+	tui.add(options, s.options_box, 1)
+	tui.add(options, detail)
+
+	layouts_row := tui.new_split(
 		true,
 		tui.new_pane("Available layouts (Enter adds)", left),
-		right,
+		tui.new_pane("Your layouts (up to 4)", chosen),
 		0.5,
 	)
+	options_row := tui.new_split(
+		true,
+		tui.new_pane("Options (* in use)", groups),
+		tui.new_pane("Enter turns on or off", options),
+		0.4,
+	)
+	root := tui.new_split(false, layouts_row, options_row, 0.5)
 	tui.desktop_set_root(s.app.desktop, root)
 	status := tui.new_status_bar(
 		{
@@ -211,16 +227,7 @@ refresh :: proc(s: ^Keyboard_Screen) {
 	}
 	tui.list_model_set_items(&s.chosen, items[:], true)
 
-	clear(&items)
-	for code, i in s.switch_codes {
-		on := slice.contains(sa.slice(&s.current.options), code)
-		name := code
-		if i < len(s.catalog.switches) {
-			name = s.catalog.switches[i].name
-		}
-		append(&items, fmt.tprintf("[%s] %s", on ? "x" : " ", name))
-	}
-	tui.list_model_set_items(&s.switches, items[:], true)
+	refresh_options(s)
 
 	info: string
 	if !keyboard_settings_equal(&s.current, &s.saved) {
@@ -228,6 +235,90 @@ refresh :: proc(s: ^Keyboard_Screen) {
 		info = trying ? "Trying, not saved" : "Not saved"
 	}
 	tui.text_model_set(&s.info, info)
+}
+
+@(private = "file")
+option_on :: proc(s: ^Keyboard_Screen, code: string) -> bool {
+	return slice.contains(sa.slice(&s.current.options), code)
+}
+
+@(private = "file")
+refresh_options :: proc(s: ^Keyboard_Screen) {
+	items := make([dynamic]string, context.temp_allocator)
+	for group in s.catalog.groups {
+		used := false
+		for o in s.catalog.options {
+			used |= o.group == group.code && option_on(s, o.code)
+		}
+		append(&items, fmt.tprintf("%s %s", used ? "*" : " ", group.name))
+	}
+	if len(s.unknown) > 0 {
+		used := false
+		for code in s.unknown {
+			used |= option_on(s, code)
+		}
+		append(&items, fmt.tprintf("%s Unknown options", used ? "*" : " "))
+	}
+	tui.list_model_set_items(&s.groups, items[:], true)
+
+	new_group := s.groups.selected != s.group_shown
+	if new_group {
+		load_group(s)
+	}
+	clear(&items)
+	first_on := -1
+	for o, i in s.option_rows {
+		on := option_on(s, o.code)
+		if on && first_on < 0 {
+			first_on = i
+		}
+		append(&items, fmt.tprintf("[%s] %s", on ? "x" : " ", o.name))
+	}
+	tui.list_model_set_items(&s.options, items[:], !new_group)
+	if new_group {
+		// Start at the first option in use, which may be far down the list.
+		tui.list_model_set_selected(&s.options, max(0, first_on))
+	}
+	refresh_detail(s)
+}
+
+@(private = "file")
+load_group :: proc(s: ^Keyboard_Screen) {
+	s.group_shown = s.groups.selected
+	clear(&s.option_rows)
+	if s.group_shown < len(s.catalog.groups) {
+		group := s.catalog.groups[s.group_shown].code
+		for o in s.catalog.options {
+			if o.group == group {
+				append(&s.option_rows, o)
+			}
+		}
+		return
+	}
+	for code in s.unknown {
+		append(&s.option_rows, Xkb_Option{"", code, code})
+	}
+}
+
+// Long names do not fit in the list, so show the selected one below it. The
+// height stays the same for all but the longest names.
+@(private = "file")
+refresh_detail :: proc(s: ^Keyboard_Screen) {
+	text: string
+	if len(s.option_rows) > 0 {
+		o := s.option_rows[s.options.selected]
+		text = o.code
+		if o.name != o.code {
+			text = fmt.tprintf("%s [%s]", o.name, o.code)
+		}
+	}
+	width := s.options_box.rect.w
+	text = wrap(text, width > 0 ? width : DETAIL_WIDTH)
+	for _ in strings.count(text, "\n") + 1 ..< DETAIL_LINES {
+		text = fmt.tprintf("%s\n", text)
+	}
+	// The label does not count a last empty line, hence the space.
+	tui.text_model_set(&s.detail, fmt.tprintf("%s ", text))
 }
 
 @(private = "file")
@@ -285,8 +376,10 @@ keyboard_screen_step :: proc(s: ^Keyboard_Screen, timeout_ms := -1) -> bool {
 			return !confirm_quit(s)
 		case LIST_AVAILABLE:
 			add(s)
-		case LIST_SWITCHES:
-			toggle_switch(s)
+		case LIST_GROUPS:
+			tui.app_focus(s.app, s.options_box)
+		case LIST_OPTIONS:
+			toggle_option(s)
 		}
 	case .Key:
 		if ev.handled {
@@ -351,11 +444,11 @@ move :: proc(s: ^Keyboard_Screen, delta: int) {
 }
 
 @(private = "file")
-toggle_switch :: proc(s: ^Keyboard_Screen) {
-	if len(s.switch_codes) == 0 {
+toggle_option :: proc(s: ^Keyboard_Screen) {
+	if len(s.option_rows) == 0 {
 		return
 	}
-	code := s.switch_codes[s.switches.selected]
+	code := s.option_rows[s.options.selected].code
 	if !keyboard_settings_toggle_option(&s.current, code) {
 		message(s, "Too many options", "No more options can be added.")
 	}

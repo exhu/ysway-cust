@@ -162,7 +162,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 | File | What it does |
 |---|---|
 | `.config/sway/config` | Displays, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
-| `.config/sway/keyboard.conf` | Keyboard layouts and the shortcut that switches them. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
+| `.config/sway/keyboard.conf` | Keyboard layouts, the shortcut that switches them, the Compose key and other XKB options. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
 | `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
 | `.config/sway/scripts/volume.sh` | Volume step (5%), and the popup and sound shown on a change |
 | `.config/sway/scripts/brightness.sh` | Brightness step (5%) and minimum (about 1%) |

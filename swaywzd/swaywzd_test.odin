@@ -27,7 +27,12 @@ LST :: `! model
   grp:win_space_toggle Win+Space
   grp:alt_shift_toggle Alt+Shift
   grp:odd              The "&lt; &gt;" key
+  currencysign         Currency signs
+  eurosign:e           Euro on E
+  Compose key          Position of Compose key
   compose:ralt         Right Alt
+  compose:menu         Menu
+  compose:menu         Menu
 `
 
 CONF :: `# my keyboard
@@ -62,8 +67,20 @@ test_xkb_catalog :: proc(t: ^testing.T) {
 		xkb_layout_name(&c, {"by", "ru"}),
 		"Russian (Belarus)",
 	)
-	testing.expect_value(t, len(c.switches), 3)
-	testing.expect_value(t, c.switches[2].name, `The "< >" key`)
+	testing.expect_value(t, c.options[2].name, `The "< >" key`)
+	testing.expect_value(
+		t,
+		c.options[3],
+		Xkb_Option{"currencysign", "eurosign:e", "Euro on E"},
+	)
+	testing.expect_value(t, len(c.options), 6) // without the repeated one
+	testing.expect_value(t, len(c.groups), 3)
+	testing.expect_value(
+		t,
+		c.groups[1],
+		Xkb_Option_Group{"Compose key", "Position of Compose key"},
+	)
+	testing.expect_value(t, c.groups[2].code, "currencysign")
 }
 
 // ---------------------------------------------------- keyboard.conf --
@@ -341,7 +358,7 @@ test_screen_try_and_discard :: proc(t: ^testing.T) {
 	harness_init(t, &h)
 	defer harness_destroy(&h)
 	// Win+Space is selected at first: turn it off, turn Alt+Shift on.
-	press(&h, TAB, TAB, TAB, ENTER, DOWN, ENTER, F5)
+	press(&h, TAB, TAB, TAB, ENTER, ENTER, DOWN, ENTER, F5)
 	testing.expect_value(t, len(h.commands), 4)
 	testing.expect_value(
 		t,
@@ -359,6 +376,63 @@ test_screen_try_and_discard :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(h.commands), 4)
 	testing.expect(t, strings.contains(h.commands[3], "win_space_toggle"))
 	testing.expect_value(t, file_text(&h), CONF)
+}
+
+@(test)
+test_screen_options :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	// The second group is the Compose key; Right Alt is in use.
+	press(&h, TAB, TAB, TAB, DOWN)
+	testing.expect_value(
+		t,
+		tui.list_model_current(&h.screen.groups),
+		"* Position of Compose key",
+	)
+	testing.expect_value(
+		t,
+		tui.list_model_current(&h.screen.options),
+		"[x] Right Alt",
+	)
+	testing.expect(
+		t,
+		strings.has_prefix(h.screen.detail.text, "Right Alt [compose:ralt]"),
+	)
+	press(&h, ENTER, ENTER, DOWN, ENTER)
+	_, _, options := keyboard_settings_values(&h.screen.current)
+	testing.expect_value(t, options, "grp:win_space_toggle,compose:menu")
+}
+
+@(test)
+test_screen_unknown_options :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	// Start over with an option that XKB does not list.
+	tui.app_destroy(&h.app)
+	keyboard_screen_destroy(&h.screen)
+	h.app, h.screen = {}, {}
+	tui.app_init(&h.app, tui.test_backend(&h.be))
+	settings := parse(
+		t,
+		"input type:keyboard xkb_options my:own,compose:ralt\n",
+	)
+	keyboard_screen_init(&h.screen, &h.app, &h.catalog, h.path, settings, {})
+	press(&h, TAB, TAB, TAB, DOWN, DOWN, DOWN)
+	testing.expect_value(
+		t,
+		tui.list_model_current(&h.screen.groups),
+		"* Unknown options",
+	)
+	press(&h, ENTER, ENTER)
+	testing.expect_value(
+		t,
+		tui.list_model_current(&h.screen.options),
+		"[ ] my:own",
+	)
+	_, _, options := keyboard_settings_values(&h.screen.current)
+	testing.expect_value(t, options, "compose:ralt")
 }
 
 @(test)

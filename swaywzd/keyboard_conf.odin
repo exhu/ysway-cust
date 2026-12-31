@@ -26,8 +26,7 @@ Keyboard_Settings :: struct {
 }
 
 NEW_FILE_HEADER ::
-	"# Keyboard layouts and the shortcut that switches them. " +
-	"Written by swaywzd.\n"
+	"# Keyboard layouts and XKB options. " + "Written by swaywzd.\n"
 
 @(private = "file")
 Xkb_Key :: enum {

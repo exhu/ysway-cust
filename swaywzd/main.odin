@@ -7,7 +7,8 @@ import "core:os"
 
 USAGE :: `Usage: swaywzd [--config FILE]
 
-Choose keyboard layouts and the shortcut that switches them in Sway.
+Choose keyboard layouts, the shortcut that switches them, the Compose key
+and other XKB options in Sway.
 
   --config FILE  the file to edit, instead of keyboard.conf in Sway's
                  config directory (~/.config/sway)
