@@ -28,6 +28,8 @@ Shell :: struct {
 	page:      tui.Choice_Model, // a Page
 	page_seen: tui.Watch,
 	info:      tui.Text_Model,
+	// Shown instead of the usual info until the next key or click. A literal.
+	notice:    string,
 }
 
 // Load everything and run until the user quits. The other settings are in
@@ -106,12 +108,19 @@ shell_step :: proc(sh: ^Shell, timeout_ms := -1) -> bool {
 	if !ok {
 		return !confirm_quit(sh)
 	}
+	// A command comes after its key or click, so its notice stays.
+	if ev.kind == .Key || (ev.kind == .Mouse && ev.mouse.kind == .Press) {
+		sh.notice = ""
+	}
 	cursor_screen_handle(&sh.cursor)
 	keyboard_screen_handle(&sh.keyboard, ev)
 	if ev.kind == .Activated {
 		switch ev.id {
 		case CMD_SAVE:
-			save(sh)
+			changes := unsaved(sh) || untried(sh)
+			if save(sh) {
+				sh.notice = changes ? "Saved" : "Nothing to save"
+			}
 		case CMD_TRY:
 			try(sh)
 		case CMD_QUIT:
@@ -139,8 +148,8 @@ refresh :: proc(sh: ^Shell) {
 		tui.desktop_set_status(sh.app.desktop, status)
 	}
 
-	info: string
-	if unsaved(sh) {
+	info := sh.notice
+	if info == "" && unsaved(sh) {
 		info = untried(sh) ? "Not saved" : "Trying, not saved"
 	}
 	tui.text_model_set(&sh.info, info)
@@ -167,6 +176,10 @@ try :: proc(sh: ^Shell) {
 	if sh.sway.run == nil {
 		text := "Sway is not running, so there is nothing to try."
 		tui.app_message_box(sh.app, "Try", text)
+		return
+	}
+	if !unsaved(sh) && !untried(sh) {
+		sh.notice = "Nothing to try"
 		return
 	}
 	accepted(sh, settings_try(&sh.keyboard.settings, sh.sway))

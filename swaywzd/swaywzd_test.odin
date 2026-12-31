@@ -491,7 +491,7 @@ test_screen_save :: proc(t: ^testing.T) {
 	harness_init(t, &h)
 	defer harness_destroy(&h)
 	press(&h, F4, F2)
-	testing.expect_value(t, h.shell.info.text, "")
+	testing.expect_value(t, h.shell.info.text, "Saved")
 	want, _ := strings.replace_all(
 		CONF,
 		"us,by",
@@ -518,6 +518,33 @@ test_screen_refused :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(h.commands), 6)
 	testing.expect_value(t, file_text(&h), CONF)
 	testing.expect_value(t, h.shell.info.text, "Not saved")
+}
+
+@(test)
+test_screen_notices :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	info := &h.shell.info
+	press(&h, F2)
+	testing.expect_value(t, info.text, "Nothing to save")
+	press(&h, TAB)
+	testing.expect_value(t, info.text, "")
+	press(&h, F5)
+	testing.expect_value(t, info.text, "Nothing to try")
+
+	// Trying twice does not hide that the settings are not saved.
+	press(&h, F4, F5, F5)
+	testing.expect_value(t, info.text, "Trying, not saved")
+	// Click "F2 Save" in the last line.
+	press(&h, "\x1b[<0;3;25M", "\x1b[<0;3;25m")
+	testing.expect_value(t, info.text, "Saved")
+	press(&h, F3)
+	testing.expect_value(t, info.text, "Not saved")
+
+	h.refuse = `"us,by"`
+	press(&h, F2, ENTER)
+	testing.expect_value(t, info.text, "Not saved")
 }
 
 @(test)
@@ -661,7 +688,7 @@ test_cursor_try_and_save :: proc(t: ^testing.T) {
 			"\nseat * xcursor_theme zeta 48\n",
 		),
 	)
-	testing.expect_value(t, h.shell.info.text, "")
+	testing.expect_value(t, h.shell.info.text, "Saved")
 	press(&h, F10)
 	testing.expect(t, !h.running)
 	testing.expect_value(t, len(h.commands), 4)

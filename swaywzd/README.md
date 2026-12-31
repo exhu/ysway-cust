@@ -23,7 +23,7 @@ Run `swaywzd` in a terminal. It has two tabs, Keyboard and Mouse cursor.
 | Alt+K / Alt+M, Ctrl+Page Up / Page Down, mouse | Switch tabs |
 | Tab, mouse | Move between the lists |
 | F5 | Try: use the settings of both tabs now, without saving |
-| F2 | Save: use the settings of both tabs now and write the files |
+| F2 | Save: use the settings of both tabs now and write the files. The status line then says "Saved" |
 | F10, Ctrl+C | Quit. Settings that were tried but not saved are undone |
 
 If swaywzd is killed while you are trying settings, reload Sway to get the saved ones.
