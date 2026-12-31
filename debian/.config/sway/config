@@ -46,6 +46,8 @@ output "Dell Inc. DELL U2724DE 3MTC834" adaptive_sync on
 ### Input (list devices: swaymsg -t get_inputs)
 # Keyboard layouts and the shortcut that switches them
 include keyboard.conf
+# Mouse cursor theme and size
+include cursor.conf
 input type:touchpad {
     tap enabled
     natural_scroll enabled

@@ -7,11 +7,12 @@ import "core:os"
 
 USAGE :: `Usage: swaywzd [--config FILE]
 
-Choose keyboard layouts, the shortcut that switches them, the Compose key
-and other XKB options in Sway.
+Choose keyboard layouts, the shortcut that switches them, the Compose key,
+other XKB options and the mouse cursor in Sway.
 
   --config FILE  the file to edit, instead of keyboard.conf in Sway's
-                 config directory (~/.config/sway)
+                 config directory (~/.config/sway); cursor.conf is taken
+                 from the same directory
   --help         show this help`
 
 main :: proc() {
@@ -45,11 +46,10 @@ run :: proc(args: []string) -> string {
 		}
 	}
 	if path == "" {
-		path = keyboard_conf_default_path(context.temp_allocator)
+		path = conf_default_path("keyboard.conf", context.temp_allocator)
 		if path == "" {
 			return "cannot find the config directory: HOME is not set"
 		}
 	}
-	// The path outlives the event loop, which frees the temp allocator.
-	return keyboard_run(path)
+	return shell_run(path)
 }

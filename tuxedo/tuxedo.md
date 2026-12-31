@@ -116,6 +116,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 |---|---|
 | `.config/sway/config` | Displays, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
 | `.config/sway/keyboard.conf` | Keyboard layouts, the shortcut that switches them, the Compose key and other XKB options. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
+| `.config/sway/cursor.conf` | Mouse cursor theme and size. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md), which also explains the separate setting of GTK apps |
 | `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
 | `.config/sway/scripts/volume.sh` | Volume step (5%), and the popup and sound shown on a change |
 | `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |

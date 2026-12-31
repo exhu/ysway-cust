@@ -1,12 +1,11 @@
 package main
 
-// The keyboard settings and the Sway config file that holds them. Only the
+// The keyboard settings and keyboard.conf, which holds them. Only the
 // xkb_layout, xkb_variant and xkb_options lines for `input type:keyboard` are
 // read and changed; everything else in the file is kept.
 
 import sa "core:container/small_array"
 import "core:fmt"
-import "core:os"
 import "core:slice"
 import "core:strings"
 
@@ -40,6 +39,17 @@ XKB_KEYS := [Xkb_Key]string {
 	.Layout  = "xkb_layout",
 	.Variant = "xkb_variant",
 	.Options = "xkb_options",
+}
+
+@(private = "file")
+SECTION :: Conf_Section{"input", {"type:keyboard", ""}}
+
+KEYBOARD_KIND :: Settings_Kind(Keyboard_Settings) {
+	equal    = keyboard_settings_equal,
+	parse    = keyboard_conf_parse,
+	render   = keyboard_conf_render,
+	commands = sway_keyboard_commands,
+	lines    = "xkb_",
 }
 
 // ---------------------------------------------------------- settings --
@@ -100,103 +110,20 @@ keyboard_settings_values :: proc(
 	return
 }
 
-// ------------------------------------------------------------- lines --
+// ------------------------------------------------------ parse, render --
 
 @(private = "file")
-Block_State :: enum {
-	Outside,
-	Header, // after `input type:keyboard`, with `{` on the next line
-	Inside,
-	Other_Block,
-}
-
-@(private = "file")
-Line_Kind :: enum {
-	Other,
-	Setting, // one of XKB_KEYS for type:keyboard
-	Block_End, // the `}` of an `input type:keyboard` block
-}
-
-@(private = "file")
-Line :: struct {
-	kind:   Line_Kind,
-	key:    Xkb_Key,
-	prefix: string, // everything before the key
-	value:  string,
-}
-
-@(private = "file")
-next_word :: proc(s: string) -> (word, rest: string) {
-	t := strings.trim_left_space(s)
-	end := strings.index_any(t, " \t")
-	if end < 0 {
-		return t, ""
-	}
-	return t[:end], strings.trim_left_space(t[end:])
-}
-
-@(private = "file")
-unquote :: proc(s: string) -> string {
-	n := len(s)
-	if n >= 2 && s[0] == s[n - 1] && (s[0] == '"' || s[0] == '\'') {
-		return s[1:n - 1]
-	}
-	return s
-}
-
-@(private = "file")
-scan_line :: proc(state: ^Block_State, raw: string) -> (line: Line) {
-	text := strings.trim_space(raw)
-	if text == "" || text[0] == '#' {
+xkb_key :: proc(line: Conf_Line) -> (key: Xkb_Key, ok: bool) {
+	if line.kind != .Setting {
 		return
 	}
-	setting := text
-	switch state^ {
-	case .Header:
-		state^ = text == "{" ? .Inside : .Outside
-		return
-	case .Other_Block:
-		if text == "}" {
-			state^ = .Outside
-		}
-		return
-	case .Inside:
-		if text == "}" {
-			state^ = .Outside
-			line.kind = .Block_End
-			return
-		}
-	case .Outside:
-		command, after := next_word(text)
-		device, rest := next_word(after)
-		if command != "input" || unquote(device) != "type:keyboard" {
-			if strings.has_suffix(text, "{") {
-				state^ = .Other_Block
-			}
-			return
-		}
-		switch rest {
-		case "":
-			state^ = .Header
-			return
-		case "{":
-			state^ = .Inside
-			return
-		}
-		setting = rest // input type:keyboard xkb_layout us
-	}
-	word, value := next_word(setting)
-	for name, key in XKB_KEYS {
-		if word == name {
-			// `setting` is a part of `raw`, so its position gives the prefix.
-			start := strings.index(raw, setting)
-			return {.Setting, key, raw[:start], unquote(value)}
+	for name, k in XKB_KEYS {
+		if line.name == name {
+			return k, true
 		}
 	}
 	return
 }
-
-// ------------------------------------------------------ parse, render --
 
 // The settings in `text`; they point into it. Without an xkb_layout line the
 // layout is "us", which is also Sway's default. Returns an error message
@@ -208,15 +135,16 @@ keyboard_conf_parse :: proc(
 	error: string,
 ) {
 	values: [Xkb_Key]string
-	state: Block_State
+	state: Conf_State
 	rest := text
 	for raw in strings.split_lines_iterator(&rest) {
-		if line := scan_line(&state, raw); line.kind == .Setting {
-			values[line.key] = line.value
+		line := conf_scan_line(&state, raw, SECTION)
+		if key, ok := xkb_key(line); ok {
+			values[key] = conf_unquote(line.value)
 		}
 	}
 	for value, key in values {
-		if !value_is_plain(value) {
+		if !conf_value_is_plain(value) {
 			error = fmt.tprintf("cannot edit %s %s", XKB_KEYS[key], value)
 			return
 		}
@@ -265,21 +193,6 @@ keyboard_conf_parse :: proc(
 	return
 }
 
-// Only what XKB names consist of. This refuses Sway variables, whose value
-// is unknown here, and quotes, which would break the commands sent to Sway.
-@(private = "file")
-value_is_plain :: proc(value: string) -> bool {
-	for c in value {
-		switch c {
-		case 'a' ..= 'z', 'A' ..= 'Z', '0' ..= '9':
-		case '_', '-', '+', '.', ':', ',', '(', ')', ' ', '\t':
-		case:
-			return false
-		}
-	}
-	return true
-}
-
 // `text` with the settings replaced, temp allocated.
 keyboard_conf_render :: proc(text: string, s: ^Keyboard_Settings) -> string {
 	values: [Xkb_Key]string
@@ -290,22 +203,20 @@ keyboard_conf_render :: proc(text: string, s: ^Keyboard_Settings) -> string {
 	written: bit_set[Xkb_Key]
 	// Lines missing from the file go to the end of the last block.
 	insert_at := -1
-	state: Block_State
+	state: Conf_State
 	rest := text
 	for raw in strings.split_lines_iterator(&rest) {
-		line := scan_line(&state, raw)
-		switch line.kind {
-		case .Other:
-			strings.write_string(&b, raw)
-			strings.write_byte(&b, '\n')
-		case .Block_End:
-			insert_at = strings.builder_len(b)
-			strings.write_string(&b, raw)
-			strings.write_byte(&b, '\n')
-		case .Setting:
-			write_setting(&b, line.prefix, line.key, values[line.key])
-			written += {line.key}
+		line := conf_scan_line(&state, raw, SECTION)
+		if key, ok := xkb_key(line); ok {
+			write_setting(&b, line.prefix, key, values[key])
+			written += {key}
+			continue
 		}
+		if line.kind == .Block_End {
+			insert_at = strings.builder_len(b)
+		}
+		strings.write_string(&b, raw)
+		strings.write_byte(&b, '\n')
 	}
 
 	missing := strings.builder_make(context.temp_allocator)
@@ -338,105 +249,4 @@ write_setting :: proc(
 ) {
 	shown := value == "" ? `""` : value
 	fmt.sbprintf(b, "%s%s %s\n", prefix, XKB_KEYS[key], shown)
-}
-
-// ------------------------------------------------------------- files --
-
-// keyboard.conf next to Sway's config; "" if HOME is not set.
-keyboard_conf_default_path :: proc(allocator := context.allocator) -> string {
-	base := os.get_env("XDG_CONFIG_HOME", context.temp_allocator)
-	if base == "" {
-		home := os.get_env("HOME", context.temp_allocator)
-		if home == "" {
-			return ""
-		}
-		base = fmt.tprintf("%s/.config", home)
-	}
-	return strings.concatenate({base, "/sway/keyboard.conf"}, allocator)
-}
-
-// The file's text; "" if it does not exist. The error message is temp
-// allocated, "" on success.
-keyboard_conf_read :: proc(
-	path: string,
-	allocator := context.allocator,
-) -> (
-	text: string,
-	error: string,
-) {
-	data, err := os.read_entire_file(path, allocator)
-	if err == .Not_Exist {
-		return "", ""
-	}
-	if err != nil {
-		delete(data, allocator)
-		error = fmt.tprintf("cannot read %s: %s", path, os.error_string(err))
-		return "", error
-	}
-	return string(data), ""
-}
-
-// Write the settings into the file, keeping its other lines. The file is read
-// again, so changes made to those lines meanwhile are kept too. Returns an
-// error message (temp allocated), "" on success.
-keyboard_conf_save :: proc(path: string, s: ^Keyboard_Settings) -> string {
-	old, read_error := keyboard_conf_read(path, context.temp_allocator)
-	if read_error != "" {
-		return read_error
-	}
-	text := keyboard_conf_render(old, s)
-	if text == old {
-		return ""
-	}
-	// Rename over the real file: renaming over a link would replace the link.
-	target := resolve_links(path)
-	temp := fmt.tprintf("%s.swaywzd-tmp", target)
-	err := os.write_entire_file(temp, text)
-	if err == nil {
-		err = os.rename(temp, target)
-	}
-	if err != nil {
-		os.remove(temp)
-		return fmt.tprintf("cannot write %s: %s", path, os.error_string(err))
-	}
-	return ""
-}
-
-// Follow `path` while it is a symbolic link; temp allocated.
-@(private = "file")
-resolve_links :: proc(path: string) -> string {
-	p := path
-	for _ in 0 ..< 40 {
-		link, err := os.read_link(p, context.temp_allocator)
-		if err != nil {
-			break
-		}
-		slash := strings.last_index(p, "/")
-		if strings.has_prefix(link, "/") || slash < 0 {
-			p = link
-		} else {
-			p = fmt.tprintf("%s/%s", p[:slash], link)
-		}
-	}
-	return p
-}
-
-// True if the Sway config in the same directory includes the file, or if
-// there is no such config to check.
-keyboard_conf_is_included :: proc(path: string) -> bool {
-	slash := strings.last_index(path, "/")
-	name := path[slash + 1:]
-	config := fmt.tprintf("%sconfig", path[:slash + 1])
-	data, err := os.read_entire_file(config, context.temp_allocator)
-	if err != nil {
-		return true
-	}
-	rest := string(data)
-	for raw in strings.split_lines_iterator(&rest) {
-		command, file := next_word(raw)
-		if command == "include" && strings.contains(file, name) {
-			return true
-		}
-	}
-	return false
 }

@@ -5,6 +5,7 @@ import tui "../../ovisiotui"
 import sa "core:container/small_array"
 import "core:fmt"
 import "core:os"
+import "core:slice"
 import "core:strings"
 import "core:testing"
 
@@ -178,44 +179,61 @@ test_commands :: proc(t: ^testing.T) {
 	s := parse(t, CONF)
 	testing.expect_value(
 		t,
-		sway_keyboard_commands(&s),
-		[4]string {
-			`input type:keyboard xkb_variant ""`,
-			`input type:keyboard xkb_layout "us,by"`,
-			`input type:keyboard xkb_variant ",ru"`,
-			`input type:keyboard xkb_options ` +
-			`"compose:ralt,grp:win_space_toggle"`,
-		},
+		strings.join(sway_keyboard_commands(&s), "\n", context.temp_allocator),
+		`input type:keyboard xkb_variant ""` +
+		"\n" +
+		`input type:keyboard xkb_layout "us,by"` +
+		"\n" +
+		`input type:keyboard xkb_variant ",ru"` +
+		"\n" +
+		`input type:keyboard xkb_options "compose:ralt,grp:win_space_toggle"`,
 	)
 }
 
 // ------------------------------------------------------------ screen --
 
-// The screen over a test terminal, a scratch directory and a fake Sway.
+// The program over a test terminal, a scratch directory and a fake Sway.
 Harness :: struct {
-	be:       tui.Test_Backend,
-	app:      tui.App,
-	catalog:  Xkb_Catalog,
-	screen:   Keyboard_Screen,
-	dir:      string,
-	path:     string,
-	running:  bool,
-	refuse:   string, // Sway refuses commands containing this
-	commands: [dynamic]string,
+	be:          tui.Test_Backend,
+	app:         tui.App,
+	xkb:         Xkb_Catalog,
+	themes:      Cursor_Catalog,
+	keyboard:    Settings(Keyboard_Settings),
+	cursor:      Settings(Cursor_Settings),
+	shell:       Shell,
+	dir:         string,
+	path:        string, // keyboard.conf
+	cursor_path: string,
+	running:     bool,
+	refuse:      string, // Sway refuses commands containing this
+	commands:    [dynamic]string,
 }
 
 @(private = "file")
-harness_init :: proc(t: ^testing.T, h: ^Harness) {
+harness_init :: proc(
+	t: ^testing.T,
+	h: ^Harness,
+	conf := CONF,
+	sway_runs := true,
+) {
 	dir, err := os.make_directory_temp("", "swaywzd-test-*", context.allocator)
 	testing.expect_value(t, err, nil)
 	h.dir = dir
 	// The path is a link, which saving must keep.
 	real := fmt.tprintf("%s/real.conf", dir)
 	h.path = strings.concatenate({dir, "/keyboard.conf"})
-	testing.expect_value(t, os.write_entire_file(real, CONF), nil)
+	testing.expect_value(t, os.write_entire_file(real, conf), nil)
 	testing.expect_value(t, os.symlink("real.conf", h.path), nil)
+	h.cursor_path = strings.clone(conf_sibling_path(h.path, "cursor.conf"))
 
-	xkb_catalog_parse(&h.catalog, strings.clone(LST))
+	xkb_catalog_parse(&h.xkb, strings.clone(LST))
+	make_themes(t, dir)
+	cursor_catalog_load(&h.themes, {fmt.tprintf("%s/icons", dir)})
+	error := settings_load(&h.keyboard, KEYBOARD_KIND, h.path)
+	testing.expect_value(t, error, "")
+	error = settings_load(&h.cursor, CURSOR_KIND, h.cursor_path)
+	testing.expect_value(t, error, "")
+
 	tui.test_backend_init(&h.be, 80, 25)
 	tui.app_init(&h.app, tui.test_backend(&h.be))
 	runner := Sway_Runner {
@@ -229,13 +247,14 @@ harness_init :: proc(t: ^testing.T, h: ^Harness) {
 			return ""
 		},
 	}
-	keyboard_screen_init(
-		&h.screen,
+	shell_init(
+		&h.shell,
 		&h.app,
-		&h.catalog,
-		h.path,
-		parse(t, CONF),
-		runner,
+		&h.xkb,
+		&h.themes,
+		h.keyboard,
+		h.cursor,
+		sway_runs ? runner : {},
 	)
 	h.running = true
 }
@@ -243,14 +262,51 @@ harness_init :: proc(t: ^testing.T, h: ^Harness) {
 @(private = "file")
 harness_destroy :: proc(h: ^Harness) {
 	tui.app_destroy(&h.app)
-	keyboard_screen_destroy(&h.screen)
-	xkb_catalog_destroy(&h.catalog)
+	shell_destroy(&h.shell)
+	settings_destroy(&h.keyboard)
+	settings_destroy(&h.cursor)
+	xkb_catalog_destroy(&h.xkb)
+	cursor_catalog_destroy(&h.themes)
 	tui.test_backend_destroy(&h.be)
 	os.remove_all(h.dir)
 	delete(h.dir)
 	delete(h.path)
+	delete(h.cursor_path)
 	clear_commands(h)
 	delete(h.commands)
+}
+
+// The beginning of an Xcursor file with images of these sizes.
+@(private = "file")
+xcursor_file :: proc(sizes: []u32) -> []u8 {
+	words := make([dynamic]u32, context.temp_allocator)
+	append(&words, 0x72756358, 16, 0x10000, u32(len(sizes) + 1))
+	append(&words, 0xfffe0001, 1, 0) // a comment, not an image
+	for size in sizes {
+		append(&words, 0xfffd0002, size, 0)
+	}
+	return slice.to_bytes(words[:])
+}
+
+// Themes "zeta" (Alpha: 24, 48) and "beta" (without a name, sizes unknown),
+// a directory that is no cursor theme, and a default that means "zeta".
+@(private = "file")
+make_themes :: proc(t: ^testing.T, dir: string) {
+	icons := fmt.tprintf("%s/icons", dir)
+	for name in ([]string{"zeta/cursors", "beta/cursors", "other", "default"}) {
+		path := fmt.tprintf("%s/%s", icons, name)
+		testing.expect_value(t, os.make_directory_all(path), nil)
+	}
+	write :: proc(t: ^testing.T, dir, name: string, data: []u8) {
+		path := fmt.tprintf("%s/%s", dir, name)
+		testing.expect_value(t, os.write_entire_file(path, data), nil)
+	}
+	index := "[Icon Theme]\nName=Alpha\nName[de]=Anders\n"
+	write(t, icons, "zeta/index.theme", transmute([]u8)index)
+	data := xcursor_file({48, 24, 24})
+	write(t, icons, "zeta/cursors/left_ptr", data)
+	index = "[Icon Theme]\nInherits=missing, zeta\n"
+	write(t, icons, "default/index.theme", transmute([]u8)index)
 }
 
 @(private = "file")
@@ -271,7 +327,7 @@ press :: proc(h: ^Harness, keys: ..string) {
 	// Each step handles one event; a few more settle the rest.
 	for _ in 0 ..< len(keys) * 4 + 4 {
 		if h.running {
-			h.running = keyboard_screen_step(&h.screen, 0)
+			h.running = shell_step(&h.shell, 0)
 		}
 	}
 }
@@ -284,7 +340,7 @@ expect_layouts :: proc(
 	loc := #caller_location,
 ) {
 	got := make([dynamic]string, context.temp_allocator)
-	for l in sa.slice(&h.screen.current.layouts) {
+	for l in sa.slice(&h.shell.keyboard.current.layouts) {
 		append(&got, layout_text(l))
 	}
 	joined := strings.join(got[:], " ", context.temp_allocator)
@@ -319,9 +375,9 @@ test_screen_edit_layouts :: proc(t: ^testing.T) {
 
 	// Filter by name, ignoring case; Enter goes to the list, Enter adds.
 	press(&h, "PHON", ENTER, ENTER)
-	testing.expect_value(t, tui.list_model_len(&h.screen.available), 1)
+	testing.expect_value(t, tui.list_model_len(&h.shell.keyboard.available), 1)
 	expect_layouts(t, &h, "us by(ru) ru(phonetic)")
-	testing.expect_value(t, h.screen.info.text, "Not saved")
+	testing.expect_value(t, h.shell.info.text, "Not saved")
 	// A second time is refused with a message.
 	press(&h, ENTER, ENTER)
 	expect_layouts(t, &h, "us by(ru) ru(phonetic)")
@@ -333,7 +389,7 @@ test_screen_edit_layouts :: proc(t: ^testing.T) {
 	expect_layouts(t, &h, "us ru(phonetic) by(ru)")
 	press(&h, F8)
 	expect_layouts(t, &h, "us by(ru)")
-	testing.expect_value(t, h.screen.info.text, "")
+	testing.expect_value(t, h.shell.info.text, "")
 	// Delete works in the list of chosen layouts; the last one stays.
 	press(&h, TAB, DELETE, F8, ENTER)
 	expect_layouts(t, &h, "us")
@@ -365,7 +421,7 @@ test_screen_try_and_discard :: proc(t: ^testing.T) {
 		h.commands[3],
 		`input type:keyboard xkb_options "compose:ralt,grp:alt_shift_toggle"`,
 	)
-	testing.expect_value(t, h.screen.info.text, "Trying, not saved")
+	testing.expect_value(t, h.shell.info.text, "Trying, not saved")
 	testing.expect_value(t, file_text(&h), CONF)
 
 	clear_commands(&h)
@@ -387,51 +443,45 @@ test_screen_options :: proc(t: ^testing.T) {
 	press(&h, TAB, TAB, TAB, DOWN)
 	testing.expect_value(
 		t,
-		tui.list_model_current(&h.screen.groups),
+		tui.list_model_current(&h.shell.keyboard.groups),
 		"* Position of Compose key",
 	)
 	testing.expect_value(
 		t,
-		tui.list_model_current(&h.screen.options),
+		tui.list_model_current(&h.shell.keyboard.options),
 		"[x] Right Alt",
 	)
 	testing.expect(
 		t,
-		strings.has_prefix(h.screen.detail.text, "Right Alt [compose:ralt]"),
+		strings.has_prefix(
+			h.shell.keyboard.detail.text,
+			"Right Alt [compose:ralt]",
+		),
 	)
 	press(&h, ENTER, ENTER, DOWN, ENTER)
-	_, _, options := keyboard_settings_values(&h.screen.current)
+	_, _, options := keyboard_settings_values(&h.shell.keyboard.current)
 	testing.expect_value(t, options, "grp:win_space_toggle,compose:menu")
 }
 
 @(test)
 test_screen_unknown_options :: proc(t: ^testing.T) {
 	h: Harness
-	harness_init(t, &h)
+	conf := "input type:keyboard xkb_options my:own,compose:ralt\n"
+	harness_init(t, &h, conf)
 	defer harness_destroy(&h)
-	// Start over with an option that XKB does not list.
-	tui.app_destroy(&h.app)
-	keyboard_screen_destroy(&h.screen)
-	h.app, h.screen = {}, {}
-	tui.app_init(&h.app, tui.test_backend(&h.be))
-	settings := parse(
-		t,
-		"input type:keyboard xkb_options my:own,compose:ralt\n",
-	)
-	keyboard_screen_init(&h.screen, &h.app, &h.catalog, h.path, settings, {})
 	press(&h, TAB, TAB, TAB, DOWN, DOWN, DOWN)
 	testing.expect_value(
 		t,
-		tui.list_model_current(&h.screen.groups),
+		tui.list_model_current(&h.shell.keyboard.groups),
 		"* Unknown options",
 	)
 	press(&h, ENTER, ENTER)
 	testing.expect_value(
 		t,
-		tui.list_model_current(&h.screen.options),
+		tui.list_model_current(&h.shell.keyboard.options),
 		"[ ] my:own",
 	)
-	_, _, options := keyboard_settings_values(&h.screen.current)
+	_, _, options := keyboard_settings_values(&h.shell.keyboard.current)
 	testing.expect_value(t, options, "compose:ralt")
 }
 
@@ -441,7 +491,7 @@ test_screen_save :: proc(t: ^testing.T) {
 	harness_init(t, &h)
 	defer harness_destroy(&h)
 	press(&h, F4, F2)
-	testing.expect_value(t, h.screen.info.text, "")
+	testing.expect_value(t, h.shell.info.text, "")
 	want, _ := strings.replace_all(
 		CONF,
 		"us,by",
@@ -467,7 +517,7 @@ test_screen_refused :: proc(t: ^testing.T) {
 	// Two commands up to the refused one, then four that restore.
 	testing.expect_value(t, len(h.commands), 6)
 	testing.expect_value(t, file_text(&h), CONF)
-	testing.expect_value(t, h.screen.info.text, "Not saved")
+	testing.expect_value(t, h.shell.info.text, "Not saved")
 }
 
 @(test)
@@ -476,16 +526,218 @@ test_include_check :: proc(t: ^testing.T) {
 	harness_init(t, &h)
 	defer harness_destroy(&h)
 	config := fmt.tprintf("%s/config", h.dir)
-	testing.expect(t, keyboard_conf_is_included(h.path)) // no config
+	testing.expect(t, conf_is_included(h.path)) // no config
 	testing.expect_value(t, os.write_entire_file(config, "set $a b\n"), nil)
-	testing.expect(t, !keyboard_conf_is_included(h.path))
+	testing.expect(t, !conf_is_included(h.path))
 	text := "set $a b\ninclude keyboard.conf\n"
 	testing.expect_value(t, os.write_entire_file(config, text), nil)
-	testing.expect(t, keyboard_conf_is_included(h.path))
+	testing.expect(t, conf_is_included(h.path))
+}
+
+// ----------------------------------------------------------- cursor --
+
+ALT_K :: "\x1bk"
+ALT_M :: "\x1bm"
+
+@(private = "file")
+cursor_text :: proc(h: ^Harness) -> string {
+	data, _ := os.read_entire_file(h.cursor_path, context.temp_allocator)
+	return string(data)
 }
 
 @(test)
-test_wrap :: proc(t: ^testing.T) {
-	testing.expect_value(t, wrap("aa bb cc\n\ndd", 5), "aa bb\ncc\n\ndd")
-	testing.expect_value(t, wrap("a longword b", 4), "a\nlongword\nb")
+test_xcursor_sizes :: proc(t: ^testing.T) {
+	data := xcursor_file({48, 24, 24})
+	sizes := xcursor_sizes(data, context.temp_allocator)
+	testing.expect(t, slice.equal(sizes, []int{24, 48}))
+	// Cut off, and something else.
+	sizes = xcursor_sizes(data[:len(data) - 24], context.temp_allocator)
+	testing.expect(t, slice.equal(sizes, []int{48}))
+	testing.expect_value(t, len(xcursor_sizes(transmute([]u8)string(CONF))), 0)
+}
+
+@(test)
+test_cursor_conf :: proc(t: ^testing.T) {
+	Case :: struct {
+		text:  string,
+		theme: string,
+		size:  int,
+		want:  string, // after choosing "New One", 36
+	}
+	cases := []Case {
+		{
+			"",
+			"default",
+			24,
+			"# Mouse cursor theme and size. Written by swaywzd.\n" +
+			"seat * xcursor_theme \"New One\" 36\n",
+		},
+		{
+			"# mine\nseat seat0 xcursor_theme breeze\n",
+			"breeze",
+			24,
+			"# mine\nseat seat0 xcursor_theme \"New One\" 36\n",
+		},
+		{
+			"seat * {\n\thide_cursor 100\n\txcursor_theme 'A B' 48\n}\n",
+			"A B",
+			48,
+			"seat * {\n\thide_cursor 100\n" +
+			"\txcursor_theme \"New One\" 36\n}\n",
+		},
+		{
+			"seat other xcursor_theme x 10\n",
+			"default",
+			24,
+			"seat other xcursor_theme x 10\n" +
+			"seat * xcursor_theme \"New One\" 36\n",
+		},
+	}
+	for c in cases {
+		s, error := cursor_conf_parse(c.text)
+		testing.expect_value(t, error, "")
+		testing.expect_value(t, s, Cursor_Settings{c.theme, c.size})
+		s = {"New One", 36}
+		got := cursor_conf_render(c.text, &s)
+		testing.expect_value(t, got, c.want)
+		again, _ := cursor_conf_parse(got)
+		testing.expect_value(t, again, s)
+	}
+	for value in ([]string{"$theme", "x $size", "x 0", "x big", ""}) {
+		_, error := cursor_conf_parse(
+			fmt.tprintf("seat * xcursor_theme %s\n", value),
+		)
+		testing.expectf(t, error != "", "%q was accepted", value)
+	}
+}
+
+@(test)
+test_cursor_themes :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	names := make([dynamic]string, context.temp_allocator)
+	for theme in h.themes.themes {
+		append(&names, fmt.tprintf("%s=%s", theme.code, theme.name))
+	}
+	testing.expect_value(
+		t,
+		strings.join(names[:], "|", context.temp_allocator),
+		"default=System default, now Alpha|zeta=Alpha|beta=beta",
+	)
+	testing.expect(t, slice.equal(h.themes.themes[0].sizes, []int{24, 48}))
+	testing.expect(t, len(h.themes.themes[2].sizes) > 2)
+}
+
+@(test)
+test_cursor_try_and_save :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	// Nothing changed: no commands, no file.
+	press(&h, F5, F2)
+	testing.expect_value(t, len(h.commands), 0)
+	testing.expect(t, !os.exists(h.cursor_path))
+
+	// Enter tries the selected theme, then a size.
+	press(&h, ALT_M, DOWN, ENTER)
+	testing.expect_value(t, len(h.commands), 1)
+	testing.expect_value(t, h.commands[0], `seat * xcursor_theme "zeta" 24`)
+	testing.expect_value(t, h.shell.info.text, "Trying, not saved")
+	press(&h, TAB, DOWN)
+	testing.expect_value(t, h.shell.info.text, "Not saved")
+	press(&h, ENTER)
+	testing.expect_value(t, h.commands[1], `seat * xcursor_theme "zeta" 48`)
+
+	// Saving from the other tab saves both, without repeating the commands.
+	clear_commands(&h)
+	press(&h, ALT_K, F4, F2)
+	testing.expect_value(t, len(h.commands), 4)
+	testing.expect(t, strings.contains(file_text(&h), "xkb_layout by,us"))
+	testing.expect(
+		t,
+		strings.has_suffix(
+			cursor_text(&h),
+			"\nseat * xcursor_theme zeta 48\n",
+		),
+	)
+	testing.expect_value(t, h.shell.info.text, "")
+	press(&h, F10)
+	testing.expect(t, !h.running)
+	testing.expect_value(t, len(h.commands), 4)
+}
+
+@(test)
+test_cursor_discard :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	press(&h, ALT_M, DOWN, ENTER, F10, TAB, ENTER)
+	testing.expect(t, !h.running)
+	testing.expect_value(t, len(h.commands), 2)
+	testing.expect_value(t, h.commands[1], `seat * xcursor_theme "default" 24`)
+	testing.expect(t, !os.exists(h.cursor_path))
+}
+
+@(test)
+test_cursor_refused :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	h.refuse = "zeta"
+	// The keyboard is saved even though the cursor is refused.
+	press(&h, F4, ALT_M, DOWN, F2, ENTER)
+	testing.expect(t, strings.contains(file_text(&h), "xkb_layout by,us"))
+	testing.expect(t, !os.exists(h.cursor_path))
+	testing.expect_value(t, len(h.commands), 6)
+	testing.expect_value(t, h.shell.info.text, "Not saved")
+}
+
+@(test)
+test_cursor_sizes_shown :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	s := &h.shell.cursor
+	// Size 96 of "beta" stays chosen in "zeta", which lacks it.
+	press(&h, ALT_M, DOWN, DOWN, TAB, "\x1b[F", "\x1b[Z", UP)
+	testing.expect_value(t, s.current, Cursor_Settings{"zeta", 96})
+	testing.expect_value(
+		t,
+		tui.list_model_current(&s.sizes),
+		"96  not in this theme",
+	)
+}
+
+@(test)
+test_cursor_not_installed :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	s: Cursor_Screen
+	page := cursor_screen_init(
+		&s,
+		&h.themes,
+		{current = {"gone", 30}, saved = {"gone", 30}},
+	)
+	defer cursor_screen_destroy(&s)
+	defer tui.widget_destroy(page)
+	cursor_screen_handle(&s)
+	testing.expect_value(t, s.current, Cursor_Settings{"gone", 30})
+	testing.expect_value(
+		t,
+		tui.list_model_current(&s.themes),
+		"Not installed [gone]",
+	)
+	testing.expect(t, strings.contains(s.note.text, "not installed"))
+}
+
+@(test)
+test_save_without_sway :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h, sway_runs = false)
+	defer harness_destroy(&h)
+	press(&h, F4, F2, F10)
+	testing.expect(t, !h.running)
+	testing.expect(t, strings.contains(file_text(&h), "xkb_layout by,us"))
 }
