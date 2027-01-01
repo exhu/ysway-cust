@@ -175,7 +175,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 | `.config/waybar/style.css` | Bar colours and spacing |
 | `.config/mako/config` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
 | `.config/swaylock/config` | How the lock screen looks. Applies the next time the screen locks |
-| `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps |
+| `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps; turns off the GTK `Inhibit` portal so apps such as Firefox keep the screen awake via Wayland |
 | `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`, not linked: run the installer again after editing |
 
 ### Monitors
@@ -211,7 +211,7 @@ Monitors that are off, such as the laptop screen while an external monitor is in
 | Close the lid with an external monitor connected | Nothing | Nothing |
 
 - **Locking.** The screen locks before every suspend and with Super+Escape, never just because you are idle. To suspend without locking, remove the `before-sleep` line in the Sway config.
-- **Staying awake.** Click the moon in Waybar. It becomes a yellow cup with "awake", and the idle actions stop until you click it again. The power button and lid still work. Most video players and browsers do the same by themselves while a video plays; music alone may not.
+- **Staying awake.** Click the moon in Waybar. It becomes a yellow cup with "awake", and the idle actions stop until you click it again. The power button and lid still work. Most video players and browsers do the same by themselves while a video plays and their window is visible; music alone may not. (`sway-portals.conf` turns off the GTK `Inhibit` portal so apps such as Firefox fall back to Sway's native Wayland idle-inhibit protocol instead of calling a portal that does not talk to Sway.)
 - **Unplugging while idle.** If the laptop has been idle on mains for 15 minutes or more, it suspends within seconds of being unplugged.
 - **Closing the lid on mains** leaves the laptop screen on until the 15 minutes are up. If you then unplug it, it keeps running until it has been idle for 15 minutes, so press the power button before putting it in a bag.
 - **Changing the times.** Edit the `timeout` values (in seconds) at the end of the Sway config, then log out and back in.
