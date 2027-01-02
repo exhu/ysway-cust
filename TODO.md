@@ -1,6 +1,6 @@
+- unlink the configs from repo, installer copies them instead of linking. Now the whole `~/.config/sway` is a link into the repo, so every local change (including what swaywzd saves to `keyboard.conf` and `cursor.conf`) shows up as a change in git. It's safer to unlink, then just rsync or make backups when configs change.
 - move common config scripts called by sway to /common/scripts/internal
 - gui that reminds key shortcuts (commont/scripts/ has script that dumps to stdout), wdisplays
-- Make local customization possible without changing the repo: a way to unlink the configs from it, or an installer option that copies them instead of linking. Now the whole `~/.config/sway` is a link into the repo, so every local change (including what swaywzd saves to `keyboard.conf` and `cursor.conf`) shows up as a change in git.
 
 ## Test `debian/` on a clean Debian 13
 
