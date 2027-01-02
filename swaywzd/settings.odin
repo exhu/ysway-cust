@@ -13,7 +13,8 @@ Settings_Kind :: struct($T: typeid) {
 	parse:    proc(text: string) -> (T, string), // or an error message
 	render:   proc(text: string, s: ^T) -> string, // `text` with `s` in it
 	commands: proc(s: ^T) -> []string, // that make Sway use `s`
-	lines:    string, // what its lines are called in messages
+	// What is missing for Sway to use the file at `path`; "" if nothing.
+	hint:     proc(path: string) -> string,
 }
 
 Settings :: struct($T: typeid) {

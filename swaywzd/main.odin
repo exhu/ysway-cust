@@ -8,11 +8,12 @@ import "core:os"
 USAGE :: `Usage: swaywzd [--config FILE]
 
 Choose keyboard layouts, the shortcut that switches them, the Compose key,
-other XKB options and the mouse cursor in Sway.
+other XKB options, the mouse cursor, and when to turn the screen off, lock
+and suspend in Sway.
 
   --config FILE  the file to edit, instead of keyboard.conf in Sway's
                  config directory (~/.config/sway); cursor.conf is taken
-                 from the same directory
+                 from the same directory and idle.conf from its scripts/
   --help         show this help`
 
 main :: proc() {

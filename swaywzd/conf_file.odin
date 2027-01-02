@@ -179,7 +179,14 @@ conf_write :: proc(path, text: string) -> string {
 	// Rename over the real file: renaming over a link would replace the link.
 	target := resolve_links(path)
 	temp := fmt.tprintf("%s.swaywzd-tmp", target)
-	err := os.write_entire_file(temp, text)
+	err: os.Error
+	dir := target[:max(strings.last_index(target, "/"), 0)]
+	if dir != "" && !os.exists(dir) {
+		err = os.make_directory_all(dir)
+	}
+	if err == nil {
+		err = os.write_entire_file(temp, text)
+	}
 	if err == nil {
 		err = os.rename(temp, target)
 	}
@@ -227,4 +234,19 @@ conf_is_included :: proc(path: string) -> bool {
 		}
 	}
 	return false
+}
+
+// The hint for a file that Sway's config must include, temp allocated; "" if
+// it does. `lines` is what the config's own such lines are called.
+conf_include_hint :: proc(path, lines: string) -> string {
+	if conf_is_included(path) {
+		return ""
+	}
+	return fmt.tprintf(
+		"Saved, but Sway's config does not include this file. Add this " +
+		"line to it, and remove its own %s lines if there are any:" +
+		"\n\ninclude %s",
+		lines,
+		path[strings.last_index(path, "/") + 1:],
+	)
 }

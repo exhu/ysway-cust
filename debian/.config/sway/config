@@ -15,9 +15,9 @@ set $with_env env $session_env
 set $term $with_env foot
 set $menu $with_env fuzzel --terminal='foot -e'
 set $files $with_env thunar
-set $lock swaylock -f
 set $screenshot ~/.config/sway/scripts/screenshot.sh
 set $idle_power ~/.config/sway/scripts/idle-power.sh
+set $lock $idle_power lock
 set $volume ~/.config/sway/scripts/volume.sh
 set $brightness ~/.config/sway/scripts/brightness.sh
 
@@ -233,16 +233,9 @@ exec nm-applet --indicator
 exec blueman-applet
 exec lxpolkit
 
-# Idle on battery: screens off after 10 minutes, suspend after 15.
-# Idle on mains: screens off after 15 minutes, no suspend.
-# Locks only before a suspend, whatever caused it, or with the lock shortcut.
+# Turns screens off, locks and suspends when idle; locks before every suspend.
+# The times are in scripts/idle.conf (swaywzd edits them).
 # The power button and lid are set in etc/systemd/logind.conf.d (see debian.md).
-exec swayidle -w \
-    timeout 600 '$idle_power dim' \
-    resume '$idle_power active' \
-    timeout 900 '$idle_power idle' \
-    resume '$idle_power active' \
-    before-sleep '$lock' \
-    after-resume '$idle_power woke'
+exec $idle_power start
 
 include /etc/sway/config.d/*

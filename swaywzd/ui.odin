@@ -4,8 +4,6 @@ package main
 // share: the event loop, trying, saving and quitting.
 
 import tui "../../ovisiotui"
-import "core:fmt"
-import "core:strings"
 
 CMD_SAVE :: 100
 CMD_TRY :: 101
@@ -18,6 +16,7 @@ ID_DISCARD :: 300
 Page :: enum {
 	Keyboard,
 	Cursor,
+	Power,
 }
 
 Shell :: struct {
@@ -25,6 +24,7 @@ Shell :: struct {
 	sway:      Sway_Runner,
 	keyboard:  Keyboard_Screen,
 	cursor:    Cursor_Screen,
+	power:     Idle_Screen,
 	page:      tui.Choice_Model, // a Page
 	page_seen: tui.Watch,
 	info:      tui.Text_Model,
@@ -59,12 +59,20 @@ shell_run :: proc(keyboard_path: string) -> string {
 		return error
 	}
 
+	idle: Settings(Idle_Settings)
+	defer settings_destroy(&idle)
+	idle_path := conf_sibling_path(keyboard_path, "scripts/idle.conf")
+	error = settings_load(&idle, IDLE_KIND, idle_path)
+	if error != "" {
+		return error
+	}
+
 	sh: Shell
 	defer shell_destroy(&sh) // after the App: it owns the models
 	app: tui.App
 	tui.app_init(&app)
 	defer tui.app_destroy(&app)
-	shell_init(&sh, &app, &xkb, &themes, keyboard, cursor, sway_runner())
+	shell_init(&sh, &app, &xkb, &themes, keyboard, cursor, idle, sway_runner())
 	for shell_step(&sh) {}
 	return ""
 }
@@ -78,6 +86,7 @@ shell_init :: proc(
 	themes: ^Cursor_Catalog,
 	keyboard: Settings(Keyboard_Settings),
 	cursor: Settings(Cursor_Settings),
+	idle: Settings(Idle_Settings),
 	sway: Sway_Runner,
 ) {
 	sh.app, sh.sway = app, sway
@@ -90,6 +99,8 @@ shell_init :: proc(
 	tui.tabs_add(tabs, "~K~eyboard", page)
 	page = cursor_screen_init(&sh.cursor, themes, cursor)
 	tui.tabs_add(tabs, "~M~ouse cursor", page)
+	page = idle_screen_init(&sh.power, idle)
+	tui.tabs_add(tabs, "~P~ower", page)
 	tui.desktop_set_root(app.desktop, tabs)
 	refresh(sh)
 }
@@ -98,6 +109,7 @@ shell_init :: proc(
 shell_destroy :: proc(sh: ^Shell) {
 	keyboard_screen_destroy(&sh.keyboard)
 	cursor_screen_destroy(&sh.cursor)
+	idle_screen_destroy(&sh.power)
 	tui.text_model_destroy(&sh.info)
 }
 
@@ -114,6 +126,7 @@ shell_step :: proc(sh: ^Shell, timeout_ms := -1) -> bool {
 	}
 	cursor_screen_handle(&sh.cursor)
 	keyboard_screen_handle(&sh.keyboard, ev)
+	idle_screen_handle(&sh.power)
 	if ev.kind == .Activated {
 		switch ev.id {
 		case CMD_SAVE:
@@ -159,7 +172,8 @@ refresh :: proc(sh: ^Shell) {
 unsaved :: proc(sh: ^Shell) -> bool {
 	return(
 		settings_unsaved(&sh.keyboard.settings) ||
-		settings_unsaved(&sh.cursor.settings) \
+		settings_unsaved(&sh.cursor.settings) ||
+		settings_unsaved(&sh.power.settings) \
 	)
 }
 
@@ -167,7 +181,8 @@ unsaved :: proc(sh: ^Shell) -> bool {
 untried :: proc(sh: ^Shell) -> bool {
 	return(
 		settings_untried(&sh.keyboard.settings) ||
-		settings_untried(&sh.cursor.settings) \
+		settings_untried(&sh.cursor.settings) ||
+		settings_untried(&sh.power.settings) \
 	)
 }
 
@@ -184,6 +199,7 @@ try :: proc(sh: ^Shell) {
 	}
 	accepted(sh, settings_try(&sh.keyboard.settings, sh.sway))
 	accepted(sh, settings_try(&sh.cursor.settings, sh.sway))
+	accepted(sh, settings_try(&sh.power.settings, sh.sway))
 }
 
 // Tell the user about an error from Sway; true if there is none.
@@ -200,7 +216,8 @@ accepted :: proc(sh: ^Shell, error: string) -> bool {
 save :: proc(sh: ^Shell) -> bool {
 	keyboard := save_settings(sh, &sh.keyboard.settings)
 	cursor := save_settings(sh, &sh.cursor.settings)
-	return keyboard && cursor
+	power := save_settings(sh, &sh.power.settings)
+	return keyboard && cursor && power
 }
 
 // Apply, then write the file, so that settings Sway refuses are never saved.
@@ -216,14 +233,7 @@ save_settings :: proc(sh: ^Shell, s: ^Settings($T)) -> bool {
 		tui.app_message_box(sh.app, "Not saved", error)
 		return false
 	}
-	if !conf_is_included(s.path) {
-		text := fmt.tprintf(
-			"Saved, but Sway's config does not include this file. Add this " +
-			"line to it, and remove its own %s lines if there are any:" +
-			"\n\ninclude %s",
-			s.kind.lines,
-			s.path[strings.last_index(s.path, "/") + 1:],
-		)
+	if text := s.kind.hint(s.path); text != "" {
 		tui.app_message_box(sh.app, "One more step", text)
 	}
 	return true
@@ -253,5 +263,6 @@ confirm_quit :: proc(sh: ^Shell) -> bool {
 	// If this fails the user is told, but can still leave.
 	accepted(sh, settings_undo(&sh.keyboard.settings, sh.sway))
 	accepted(sh, settings_undo(&sh.cursor.settings, sh.sway))
+	accepted(sh, settings_undo(&sh.power.settings, sh.sway))
 	return true
 }

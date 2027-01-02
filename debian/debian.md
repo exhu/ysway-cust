@@ -59,7 +59,7 @@ fi
 | **Core** | | |
 | `sway` | The window manager itself | `.config/sway/config` |
 | `swaybg`, `sway-backgrounds` | Draws the desktop background; the picture itself, also used by the lock screen | sway config, `output * bg` |
-| `swayidle` | Runs commands when you are inactive: screens off, and suspend on battery | sway config, last section |
+| `swayidle` | Runs commands when you are inactive: screens off, lock and suspend | `.config/sway/scripts/idle-power.sh` |
 | `swaylock` | The lock screen; type your login password and press Enter. It shows a ring with the keyboard layout, Caps Lock state and failed attempts | `.config/swaylock/config` |
 | `xwayland` | Lets older X11 apps run in Sway | Defaults |
 | `foot` | Terminal: small, fast, made for Wayland | `.config/foot/foot.ini` |
@@ -161,14 +161,15 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 
 | File | What it does |
 |---|---|
-| `.config/sway/config` | Displays, touchpad, shortcuts, startup programs, idle timer. Reload with Super+Shift+C; startup programs change at the next login |
+| `.config/sway/config` | Displays, touchpad, shortcuts, startup programs. Reload with Super+Shift+C; startup programs change at the next login |
 | `.config/sway/keyboard.conf` | Keyboard layouts, the shortcut that switches them, the Compose key and other XKB options. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
 | `.config/sway/cursor.conf` | Mouse cursor theme and size. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md), which also explains the separate setting of GTK apps |
 | `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
 | `.config/sway/scripts/volume.sh` | Volume step (5%), and the popup and sound shown on a change |
 | `.config/sway/scripts/brightness.sh` | Brightness step (5%) and minimum (about 1%) |
 | `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
-| `.config/sway/scripts/idle-power.sh` | What happens when you are idle, on battery and on mains |
+| `.config/sway/scripts/idle-power.sh` | What happens when you are idle or the screen is locked |
+| `.config/sway/scripts/idle.conf` | The times for the above. `swaywzd` edits it |
 | `.config/sway/scripts/print-outputs.sh` | Prints the current monitor layout as Sway config lines |
 | `.config/foot/foot.ini` | Terminal shell (fish) and font (Google Sans Code, size 14). Debian does not package this font, so foot uses Hack until you put the font files in `~/.local/share/fonts`. Also the colours: the standard VGA palette, so that `mc` looks right, with bold text in the bright colours. If fish shows commands in unreadable dark blue, run `set -U fish_color_command brblue` once. Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
 | `.config/waybar/config` | Which items the bar shows and what clicks do |
@@ -203,16 +204,17 @@ Monitors that are off, such as the laptop screen while an external monitor is in
 
 | | On battery | On mains |
 |---|---|---|
-| Idle for 10 minutes | Screens off | Nothing |
-| Idle for 15 minutes | Suspend | Screens off |
+| Idle for 10 minutes | Screen off | Nothing |
+| Idle for 15 minutes | Suspend | Screen off |
 | Power button | Suspend | Suspend |
 | Super+Pause | Suspend | Suspend |
 | Close the lid | Suspend | Nothing |
 | Close the lid with an external monitor connected | Nothing | Nothing |
 
-- **Locking.** The screen locks before every suspend and with Super+Escape, never just because you are idle. To suspend without locking, remove the `before-sleep` line in the Sway config.
+- **Changing the times.** The idle rows above are the defaults. Change them on the Power tab of [swaywzd](../swaywzd/README.md), or edit `.config/sway/scripts/idle.conf` and log in again. Each time is in seconds or `off`: screen off and suspend separately for battery and mains, and the two lock screen times below.
+- **Locking.** The screen locks before every suspend and with Super+Escape. By default it never locks just because you are idle; set `lock` for that. `locked_screen_off` turns the screen off sooner while it is locked.
 - **Staying awake.** Click the moon in Waybar. It becomes a yellow cup with "awake", and the idle actions stop until you click it again. The power button and lid still work. Most video players and browsers do the same by themselves while a video plays and their window is visible; music alone may not. (`sway-portals.conf` turns off the GTK `Inhibit` portal so apps such as Firefox fall back to Sway's native Wayland idle-inhibit protocol instead of calling a portal that does not talk to Sway.)
-- **Unplugging while idle.** If the laptop has been idle on mains for 15 minutes or more, it suspends within seconds of being unplugged.
+- **Unplugging while idle.** If the laptop has been idle on mains for longer than the battery suspend time (15 minutes by default), it suspends within seconds of being unplugged.
 - **Closing the lid on mains** leaves the laptop screen on until the 15 minutes are up. If you then unplug it, it keeps running until it has been idle for 15 minutes, so press the power button before putting it in a bag.
 - **Changing the times.** Edit the `timeout` values (in seconds) at the end of the Sway config, then log out and back in.
 - **On a text console**, without Sway, the power button and lid settings apply too, but nothing locks the screen first.

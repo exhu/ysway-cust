@@ -1,6 +1,6 @@
 # swaywzd
 
-A text interface for configuring Sway, written in Odin. So far it sets the keyboard layouts, the shortcut that switches them, the Compose key, other XKB options, and the mouse cursor theme and size; monitor settings may follow.
+A text interface for configuring Sway, written in Odin. So far it sets the keyboard layouts, the shortcut that switches them, the Compose key, other XKB options, the mouse cursor theme and size, and when to turn the screen off, lock and suspend; monitor settings may follow.
 
 ## Build
 
@@ -16,14 +16,14 @@ The Sway installers in this repo do not build it.
 
 ## Use
 
-Run `swaywzd` in a terminal. It has two tabs, Keyboard and Mouse cursor.
+Run `swaywzd` in a terminal. It has three tabs: Keyboard, Mouse cursor and Power.
 
 | Key | What it does |
 |---|---|
-| Alt+K / Alt+M, Ctrl+Page Up / Page Down, mouse | Switch tabs |
-| Tab, mouse | Move between the lists |
-| F5 | Try: use the settings of both tabs now, without saving |
-| F2 | Save: use the settings of both tabs now and write the files. The status line then says "Saved" |
+| Alt+K / Alt+M / Alt+P, Ctrl+Page Up / Page Down, mouse | Switch tabs |
+| Tab, mouse | Move between the lists and boxes |
+| F5 | Try: use the settings of all tabs now, without saving |
+| F2 | Save: use the settings of all tabs now and write the files. The status line then says "Saved" |
 | F10, Ctrl+C | Quit. Settings that were tried but not saved are undone |
 
 If swaywzd is killed while you are trying settings, reload Sway to get the saved ones.
@@ -50,15 +50,28 @@ gsettings set org.gnome.desktop.interface cursor-theme breeze_cursors
 gsettings set org.gnome.desktop.interface cursor-size 36
 ```
 
+### Power
+
+| Key | What it does |
+|---|---|
+| Enter, Space, Down, click | Open the list of times |
+| Enter or click in the list | Choose the time and try it |
+| Up | Change to the previous time without trying it |
+
+There are screen off and suspend times for battery and for AC power, and two for the lock screen: when to lock an idle session, and when to turn the screen off while it is locked. All count from the last key press or mouse movement. The screen is always locked before a suspend.
+
+This tab needs the `idle-power.sh` script of this repo's Sway configs, which runs `swayidle`. Trying restarts it with the chosen times.
+
 ## What it changes
 
-Only two files in `~/.config/sway`, and only a tab whose settings you changed is written:
+Only three files in `~/.config/sway`, and only a tab whose settings you changed is written:
 
 - `keyboard.conf` (or the file given with `--config`): the `xkb_layout`, `xkb_variant` and `xkb_options` lines for `input type:keyboard`
 - `cursor.conf` in the same directory: the `xcursor_theme` line for `seat *` or `seat seat0`
+- `scripts/idle.conf` in the same directory: one `<key> <seconds or off>` line for each time
 
 Comments and other lines are kept, and so are options that XKB does not list; those are shown under "Unknown options".
 
-Sway's own config must contain `include keyboard.conf` and `include cursor.conf`. The configs in this repo do. Because `~/.config/sway` is a link into this repo, saving shows up in `git diff`.
+Sway's own config must contain `include keyboard.conf` and `include cursor.conf`. The configs in this repo do, and they start `idle-power.sh`, which reads `idle.conf`. Because `~/.config/sway` is a link into this repo, saving shows up in `git diff`.
 
 The languages and options come from `/usr/share/X11/xkb/rules/evdev.lst`, part of the `xkb-data` package. Cursor themes are the directories with a `cursors` subdirectory in `$XCURSOR_PATH` or, without it, in `~/.local/share/icons`, `~/.icons`, `/usr/share/icons` and `/usr/share/pixmaps`.

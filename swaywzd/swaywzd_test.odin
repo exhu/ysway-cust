@@ -200,10 +200,12 @@ Harness :: struct {
 	themes:      Cursor_Catalog,
 	keyboard:    Settings(Keyboard_Settings),
 	cursor:      Settings(Cursor_Settings),
+	idle:        Settings(Idle_Settings),
 	shell:       Shell,
 	dir:         string,
 	path:        string, // keyboard.conf
 	cursor_path: string,
+	idle_path:   string, // scripts/idle.conf
 	running:     bool,
 	refuse:      string, // Sway refuses commands containing this
 	commands:    [dynamic]string,
@@ -226,12 +228,17 @@ harness_init :: proc(
 	testing.expect_value(t, os.symlink("real.conf", h.path), nil)
 	h.cursor_path = strings.clone(conf_sibling_path(h.path, "cursor.conf"))
 
+	idle_path := conf_sibling_path(h.path, "scripts/idle.conf")
+	h.idle_path = strings.clone(idle_path)
+
 	xkb_catalog_parse(&h.xkb, strings.clone(LST))
 	make_themes(t, dir)
 	cursor_catalog_load(&h.themes, {fmt.tprintf("%s/icons", dir)})
 	error := settings_load(&h.keyboard, KEYBOARD_KIND, h.path)
 	testing.expect_value(t, error, "")
 	error = settings_load(&h.cursor, CURSOR_KIND, h.cursor_path)
+	testing.expect_value(t, error, "")
+	error = settings_load(&h.idle, IDLE_KIND, h.idle_path)
 	testing.expect_value(t, error, "")
 
 	tui.test_backend_init(&h.be, 80, 25)
@@ -254,6 +261,7 @@ harness_init :: proc(
 		&h.themes,
 		h.keyboard,
 		h.cursor,
+		h.idle,
 		sway_runs ? runner : {},
 	)
 	h.running = true
@@ -265,6 +273,7 @@ harness_destroy :: proc(h: ^Harness) {
 	shell_destroy(&h.shell)
 	settings_destroy(&h.keyboard)
 	settings_destroy(&h.cursor)
+	settings_destroy(&h.idle)
 	xkb_catalog_destroy(&h.xkb)
 	cursor_catalog_destroy(&h.themes)
 	tui.test_backend_destroy(&h.be)
@@ -272,6 +281,7 @@ harness_destroy :: proc(h: ^Harness) {
 	delete(h.dir)
 	delete(h.path)
 	delete(h.cursor_path)
+	delete(h.idle_path)
 	clear_commands(h)
 	delete(h.commands)
 }
@@ -767,4 +777,146 @@ test_save_without_sway :: proc(t: ^testing.T) {
 	press(&h, F4, F2, F10)
 	testing.expect(t, !h.running)
 	testing.expect(t, strings.contains(file_text(&h), "xkb_layout by,us"))
+}
+
+// ------------------------------------------------------------- power --
+
+ALT_P :: "\x1bp"
+
+@(private = "file")
+idle_text :: proc(h: ^Harness) -> string {
+	data, _ := os.read_entire_file(h.idle_path, context.temp_allocator)
+	return string(data)
+}
+
+@(test)
+test_idle_conf :: proc(t: ^testing.T) {
+	s, error := idle_conf_parse("")
+	testing.expect_value(t, error, "")
+	testing.expect_value(t, s, IDLE_DEFAULT)
+
+	text := "# mine\nlock 300 # five minutes\nother 1\nac_suspend off\n"
+	s, error = idle_conf_parse(text)
+	testing.expect_value(t, error, "")
+	testing.expect_value(t, s[.Lock], 300)
+	s[.Lock], s[.AC_Suspend] = 0, 1800
+	got := idle_conf_render(text, &s)
+	testing.expect_value(
+		t,
+		got,
+		"# mine\nlock off # five minutes\nother 1\nac_suspend 1800\n" +
+		"battery_screen_off 600\nbattery_suspend 900\n" +
+		"ac_screen_off 900\nlocked_screen_off off\n",
+	)
+	again, _ := idle_conf_parse(got)
+	testing.expect_value(t, again, s)
+
+	for line in ([]string{"lock", "lock -1", "lock 5m", "lock 1 2"}) {
+		_, error = idle_conf_parse(line)
+		testing.expectf(t, error != "", "%q was accepted", line)
+	}
+	commands := sway_idle_commands(&s)
+	testing.expect_value(t, len(commands), 1)
+	testing.expect_value(
+		t,
+		commands[0],
+		"exec ~/.config/sway/scripts/idle-power.sh start " +
+		"battery_screen_off=600 battery_suspend=900 ac_screen_off=900 " +
+		"ac_suspend=1800 lock=off locked_screen_off=off",
+	)
+}
+
+@(test)
+test_idle_try_and_save :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	// The first box: Up changes 10 min to 5 min without trying.
+	press(&h, ALT_P, UP)
+	testing.expect_value(t, h.shell.power.current[.Battery_Screen_Off], 300)
+	testing.expect_value(t, len(h.commands), 0)
+	press(&h, F5)
+	testing.expect_value(t, len(h.commands), 1)
+	testing.expect(
+		t,
+		strings.contains(h.commands[0], " battery_screen_off=300 "),
+	)
+	// Choosing in the list tries it.
+	press(&h, ENTER, DOWN, DOWN, DOWN, ENTER)
+	testing.expect_value(t, len(h.commands), 2)
+	testing.expect(
+		t,
+		strings.contains(h.commands[1], " battery_screen_off=1200 "),
+	)
+	testing.expect(t, !os.exists(h.idle_path))
+
+	// The directory is made when saving.
+	press(&h, F2)
+	testing.expect(
+		t,
+		strings.contains(idle_text(&h), "\nbattery_screen_off 1200\n"),
+	)
+	testing.expect_value(t, h.shell.info.text, "Saved")
+	press(&h, F10)
+	testing.expect(t, !h.running)
+	testing.expect_value(t, len(h.commands), 2)
+}
+
+@(test)
+test_idle_discard :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	press(&h, ALT_P, ENTER, DOWN, ENTER, F10, TAB, ENTER)
+	testing.expect(t, !h.running)
+	testing.expect_value(t, len(h.commands), 2)
+	testing.expect(
+		t,
+		strings.contains(h.commands[1], " battery_screen_off=600 "),
+	)
+	testing.expect(t, !os.exists(h.idle_path))
+}
+
+@(test)
+test_idle_other_time :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	s: Idle_Screen
+	settings := IDLE_DEFAULT
+	settings[.Lock] = 45
+	page := idle_screen_init(
+		&s,
+		{path = h.idle_path, current = settings, saved = settings},
+	)
+	defer idle_screen_destroy(&s)
+	defer tui.widget_destroy(page)
+	idle_screen_handle(&s)
+	testing.expect_value(t, s.current, settings)
+	testing.expect_value(
+		t,
+		tui.list_model_current(s.combos[.Lock].model),
+		"45 s",
+	)
+	testing.expect(t, strings.contains(s.note.text, "not installed"))
+}
+
+@(test)
+test_idle_hint :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	testing.expect_value(
+		t,
+		os.make_directory_all(fmt.tprintf("%s/scripts", h.dir)),
+		nil,
+	)
+	testing.expect_value(t, idle_conf_hint(h.idle_path), "") // no config
+	config := fmt.tprintf("%s/config", h.dir)
+	text := "# exec idle-power.sh start\n"
+	testing.expect_value(t, os.write_entire_file(config, text), nil)
+	testing.expect(t, idle_conf_hint(h.idle_path) != "")
+	text = "set $i ~/.config/sway/scripts/idle-power.sh\nexec $i start\n"
+	testing.expect_value(t, os.write_entire_file(config, text), nil)
+	testing.expect_value(t, idle_conf_hint(h.idle_path), "")
 }

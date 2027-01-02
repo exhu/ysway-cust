@@ -25,7 +25,11 @@ CURSOR_KIND :: Settings_Kind(Cursor_Settings) {
 	parse    = cursor_conf_parse,
 	render   = cursor_conf_render,
 	commands = sway_cursor_commands,
-	lines    = NAME,
+	hint     = cursor_conf_hint,
+}
+
+cursor_conf_hint :: proc(path: string) -> string {
+	return conf_include_hint(path, NAME)
 }
 
 Cursor_Settings :: struct {

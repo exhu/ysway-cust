@@ -49,7 +49,11 @@ KEYBOARD_KIND :: Settings_Kind(Keyboard_Settings) {
 	parse    = keyboard_conf_parse,
 	render   = keyboard_conf_render,
 	commands = sway_keyboard_commands,
-	lines    = "xkb_",
+	hint     = keyboard_conf_hint,
+}
+
+keyboard_conf_hint :: proc(path: string) -> string {
+	return conf_include_hint(path, "xkb_")
 }
 
 // ---------------------------------------------------------- settings --

@@ -36,7 +36,7 @@ It shows the config Sway has loaded, so reload Sway to see your latest edits.
 
 ## swaywzd
 
-A text interface for choosing keyboard layouts, the shortcut that switches them, the Compose key, other XKB options, and the mouse cursor theme and size. Building it needs the Odin compiler: [swaywzd/README.md](swaywzd/README.md).
+A text interface for choosing keyboard layouts, the shortcut that switches them, the Compose key, other XKB options, the mouse cursor theme and size, and when to turn the screen off, lock and suspend. Building it needs the Odin compiler: [swaywzd/README.md](swaywzd/README.md).
 
 ## Setting up another system
 
