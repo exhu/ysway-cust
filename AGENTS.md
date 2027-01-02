@@ -23,8 +23,8 @@ Inside each system directory (`<system>` is `tuxedo` or `debian`):
 
 ## Rules
 
-- `~/.config` links into this repo. Edit the repo files, and remember that edits affect the live session.
-- A new app config also needs a `link_config` line in the installer.
+- The installers copy the configs into `~/.config`. Edit the repo files; they reach the live session only through `<system>-install-sway.sh --configs-only`.
+- A new app config also needs a `copy_config` line in the installer. A file that a program saves user choices to also goes in the kept list in `install_file`.
 - The installer must stay safe to re-run, and must back up existing files before replacing them.
 - `tuxedo/` and `debian/` do not share files. When you change something that both have, check whether the other needs it too.
 - In `tuxedo/`, Plasma must keep working. Check whether a new package starts itself in every session (`/etc/xdg/autostart`, systemd user services, D-Bus services); if so, turn that off in `keep_plasma_clean`.

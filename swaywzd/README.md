@@ -72,6 +72,6 @@ Only three files in `~/.config/sway`, and only a tab whose settings you changed 
 
 Comments and other lines are kept, and so are options that XKB does not list; those are shown under "Unknown options".
 
-Sway's own config must contain `include keyboard.conf` and `include cursor.conf`. The configs in this repo do, and they start `idle-power.sh`, which reads `idle.conf`. Because `~/.config/sway` is a link into this repo, saving shows up in `git diff`.
+Sway's own config must contain `include keyboard.conf` and `include cursor.conf`. The configs in this repo do, and they start `idle-power.sh`, which reads `idle.conf`. The installers copy the configs to `~/.config/sway`, so saving does not change this repo, and running them again keeps these three files.
 
 The languages and options come from `/usr/share/X11/xkb/rules/evdev.lst`, part of the `xkb-data` package. Cursor themes are the directories with a `cursors` subdirectory in `$XCURSOR_PATH` or, without it, in `~/.local/share/icons`, `~/.icons`, `/usr/share/icons` and `/usr/share/pixmaps`.

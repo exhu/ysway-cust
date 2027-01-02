@@ -110,7 +110,16 @@ In Waybar, click the volume, network or Bluetooth item to open its settings, rig
 
 ## Configuration
 
-The installer links these into `~/.config`, so editing the files in this repo changes your live setup, and `git diff` shows what you changed. If a config already existed, it is renamed to `<name>.bak-<date>` first. Keep the repo where it is: after moving it, run the installer again.
+The installer copies these into `~/.config`. After editing a file in this repo, apply it with the command below, which needs no sudo, then reload Sway:
+
+```sh
+./tuxedo/tuxedo-install-sway.sh --configs-only
+```
+
+- A file in `~/.config` that differs from the repo is renamed to `<file>.bak-<date>` and replaced.
+- `keyboard.conf`, `cursor.conf` and `scripts/idle.conf` hold your own choices, for example from `swaywzd`, so they are only copied when missing. To get the repo's version again, delete yours and run the command.
+- Files that only you have stay, including those since deleted from the repo.
+- To keep a change you made in `~/.config`, copy the file into this repo.
 
 | File | What it does |
 |---|---|
@@ -129,7 +138,7 @@ The installer links these into `~/.config`, so editing the files in this repo ch
 | `.config/mako/config` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
 | `.config/swaylock/config` | How the lock screen looks. Applies the next time the screen locks |
 | `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps; turns off the GTK `Inhibit` portal so apps such as Firefox keep the screen awake via Wayland |
-| `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`, not linked: run the installer again after editing |
+| `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`: run the installer again, without `--configs-only`, after editing |
 
 ### Monitors
 
@@ -222,12 +231,11 @@ Sway uses the same password store as Plasma, KWallet, so logins saved in one wor
 ## Undo
 
 ```sh
-# Remove the links (only if they are links to this repo)
-rm ~/.config/sway ~/.config/foot ~/.config/waybar ~/.config/mako ~/.config/swaylock ~/.config/xdg-desktop-portal/sway-portals.conf
+# First copy elsewhere any backup you want to keep; the installer made these
+find ~/.config -name '*.bak-*'
 
-# Restore a backup, if the installer made one
-ls -d ~/.config/*.bak-* ~/.config/xdg-desktop-portal/*.bak-*
-# mv ~/.config/sway.bak-<date> ~/.config/sway
+# Remove the configs. This also deletes your own files and backups inside these folders
+rm -r ~/.config/sway ~/.config/foot ~/.config/waybar ~/.config/mako ~/.config/swaylock ~/.config/xdg-desktop-portal/sway-portals.conf
 
 # Uninstall what only Sway needs
 sudo apt remove sway swaybg swayidle swaylock foot waybar fuzzel mako-notifier \

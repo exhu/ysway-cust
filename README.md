@@ -20,7 +20,7 @@ Then log out, log in again and type `sway`. Packages, shortcuts, configuration, 
 
 ## Why the power button and lid need sudo
 
-Most configs here are links from `~/.config`, so they need no root. The power button and lid are different: in Sway they are handled by `systemd-logind`, a system service that reads its settings only from system folders such as `/etc/systemd/`. The installer therefore uses sudo to copy `90-sway-power.conf` there ([TUXEDO](tuxedo/etc/systemd/logind.conf.d/90-sway-power.conf), [Debian](debian/etc/systemd/logind.conf.d/90-sway-power.conf)). Until it has run, the power button shuts the laptop down instead of suspending it. After editing the file, run the installer again.
+Most configs here are copied to `~/.config`, which needs no root. The power button and lid are different: in Sway they are handled by `systemd-logind`, a system service that reads its settings only from system folders such as `/etc/systemd/`. The installer therefore uses sudo to copy `90-sway-power.conf` there ([TUXEDO](tuxedo/etc/systemd/logind.conf.d/90-sway-power.conf), [Debian](debian/etc/systemd/logind.conf.d/90-sway-power.conf)). Until it has run, the power button shuts the laptop down instead of suspending it. After editing the file, run the installer again.
 
 Plasma needs no sudo because it does not change the system settings. While you are logged in, its power service, PowerDevil, asks `systemd-logind` to leave the button and lid alone (an "inhibitor lock") and handles them itself, using settings from your home folder. Sway could do the same with `systemd-inhibit` and a key binding, but that needs a background process that must keep running, plus its own battery check for the lid. A system file is simpler.
 

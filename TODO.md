@@ -1,4 +1,3 @@
-- unlink the configs from repo, installer copies them instead of linking. Now the whole `~/.config/sway` is a link into the repo, so every local change (including what swaywzd saves to `keyboard.conf` and `cursor.conf`) shows up as a change in git. It's safer to unlink, then just rsync or make backups when configs change.
 - move common config scripts called by sway to /common/scripts/internal
 - gui that reminds key shortcuts (commont/scripts/ has script that dumps to stdout), wdisplays
 
@@ -15,7 +14,7 @@ Setup:
 Installer:
 
 - [ ] `./debian/debian-install-sway.sh` ends with "Done" and no config error.
-- [ ] Run it again: it says "Already linked" and "Already installed" and makes no new `.bak-` files (`ls -d ~/.config/*.bak-* /etc/pam.d/*.bak-*`).
+- [ ] Run it again: it says "Already installed", copies no configs and makes no new `.bak-` files (`find ~/.config /etc/pam.d -name '*.bak-*'`).
 - [ ] It lists the interfaces from `/etc/network/interfaces`, and the network still works.
 - [ ] `getent passwd "$USER"` still ends in `/bin/bash`.
 

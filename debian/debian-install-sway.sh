@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs Sway and its companion tools on a minimal Debian 13 without a desktop
-# or login manager, and links the configs from this directory into ~/.config.
-# Safe to run more than once. See debian.md for what each package does.
+# or login manager, and copies the configs from this directory into ~/.config.
+# Safe to run more than once. With --configs-only it only copies the configs,
+# without apt or sudo. See debian.md for what each package does.
 set -euo pipefail
 
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,21 +41,55 @@ PACKAGES=(
 info() { printf '==> %s\n' "$*"; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
-# link_config <path relative to .config>
-link_config() {
+# install_file <path relative to .config>
+# Copies one file, backing up a different one that is in the way. The files that
+# swaywzd saves hold your own choices, so they are only copied when missing.
+install_file() {
     local source="$REPO_CONFIG/$1" target="$CONFIG_HOME/$1"
 
     if [[ -L "$target" && "$(readlink -f -- "$target")" == "$(readlink -f -- "$source")" ]]; then
-        info "Already linked: $target"
+        rm -- "$target"
+        info "Removed the link: $target"
+    elif [[ -f "$target" && ! -L "$target" ]] && cmp -s -- "$source" "$target" &&
+        [[ "$(stat -c %a -- "$source")" == "$(stat -c %a -- "$target")" ]]; then
         return
+    elif [[ -f "$target" ]]; then
+        case "$1" in
+            sway/keyboard.conf | sway/cursor.conf | sway/scripts/idle.conf)
+                info "Kept your own: $target"
+                return
+                ;;
+        esac
     fi
     if [[ -e "$target" || -L "$target" ]]; then
         mv -- "$target" "$target.bak-$STAMP"
         info "Backed up: $target.bak-$STAMP"
     fi
     mkdir -p -- "$(dirname -- "$target")"
-    ln -s -- "$source" "$target"
-    info "Linked: $target -> $source"
+    # Finish a copy first, so that a running program never reads half a file
+    cp --preserve=mode -- "$source" "$target.new-$STAMP"
+    mv -T -- "$target.new-$STAMP" "$target"
+    info "Copied: $target"
+}
+
+# copy_config <path relative to .config>
+# Copies a file or a whole directory. Files that only you have stay.
+copy_config() {
+    local source="$REPO_CONFIG/$1" target="$CONFIG_HOME/$1" file
+
+    # Earlier versions of this script linked the configs into the repo
+    if [[ -d "$source" && -L "$target" ]]; then
+        if [[ "$(readlink -f -- "$target")" == "$(readlink -f -- "$source")" ]]; then
+            rm -- "$target"
+            info "Removed the link: $target"
+        else
+            mv -- "$target" "$target.bak-$STAMP"
+            info "Backed up: $target.bak-$STAMP"
+        fi
+    fi
+    while IFS= read -r -d '' file; do
+        install_file "${file#"$REPO_CONFIG/"}"
+    done < <(find "$source" -type f -print0)
 }
 
 # Lets the login password unlock gnome-keyring. Debian does this for graphical
@@ -145,6 +180,13 @@ check_network() {
     info "  They keep working as before. To move them, see \"Network\" in debian.md"
 }
 
+CONFIGS_ONLY=false
+case "$#:${1:-}" in
+    0:) ;;
+    1:--configs-only) CONFIGS_ONLY=true ;;
+    *) die "usage: $0 [--configs-only]" ;;
+esac
+
 [[ $EUID -ne 0 ]] || die "run this as your normal user; it calls sudo when needed."
 
 # shellcheck source=/dev/null
@@ -157,17 +199,27 @@ command -v sudo > /dev/null ||
     die "sudo is missing. Run: su -c 'apt-get install sudo && /usr/sbin/usermod -aG sudo $USER_NAME'
 then log out and back in, and run this script again."
 
-info "Installing packages"
-sudo apt-get update
-sudo apt-get install --no-install-recommends "${PACKAGES[@]}"
+if ! $CONFIGS_ONLY; then
+    info "Installing packages"
+    sudo apt-get update
+    sudo apt-get install --no-install-recommends "${PACKAGES[@]}"
+fi
 
-info "Linking configs"
-link_config sway
-link_config foot
-link_config waybar
-link_config mako
-link_config swaylock
-link_config xdg-desktop-portal/sway-portals.conf
+info "Copying configs"
+copy_config sway
+copy_config foot
+copy_config waybar
+copy_config mako
+copy_config swaylock
+copy_config xdg-desktop-portal/sway-portals.conf
+
+if $CONFIGS_ONLY; then
+    info "Checking the Sway config"
+    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}" WLR_BACKENDS=headless \
+        sway --validate --config "$CONFIG_HOME/sway/config"
+    info "Done. In Sway, reload with Super+Shift+C."
+    exit 0
+fi
 
 info "Creating the standard folders, such as Downloads and Pictures"
 xdg-user-dirs-update
