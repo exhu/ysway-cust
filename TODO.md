@@ -1,4 +1,5 @@
-- move common config scripts called by sway to /common/scripts/internal
+- move common config scripts and config files called by sway which are the same for debian and tuxedo to /common, e.g. /common/config/.config/sway/config, /common/config/etc/...
+update README.md to describe that, also note /scripts is for end-user scripts called directly which are not necessary for sway config and other customizations to work
 - gui that reminds key shortcuts (commont/scripts/ has script that dumps to stdout), wdisplays
 
 ## Test `debian/` on a clean Debian 13
