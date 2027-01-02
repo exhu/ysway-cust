@@ -31,6 +31,20 @@ Most configs here are copied to `~/.config`, which needs no root. The power butt
 
 Plasma needs no sudo because it does not change the system settings. While you are logged in, its power service, PowerDevil, asks `systemd-logind` to leave the button and lid alone (an "inhibitor lock") and handles them itself, using settings from your home folder. Sway could do the same with `systemd-inhibit` and a key binding, but that needs a background process that must keep running, plus its own battery check for the lid. A system file is simpler.
 
+## Free Pascal IDE in foot
+
+`fp`, the Free Pascal text IDE, hangs with a blank screen in foot, although it works in Konsole. It does not recognise foot's `TERM=foot`. Start it with another value:
+
+```sh
+env TERM=xterm-256color fp
+```
+
+To make that permanent in fish:
+
+```fish
+alias --save fp 'env TERM=xterm-256color fp'
+```
+
 ## Scripts
 
 [`scripts/`](scripts) holds tools that you run yourself. Sway and the other customizations work without them, and the installers do not copy them. They work on any system with Sway and Python 3.
