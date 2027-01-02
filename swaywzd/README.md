@@ -1,6 +1,6 @@
 # swaywzd
 
-A text interface for configuring Sway, written in Odin. So far it sets the keyboard layouts, the shortcut that switches them, the Compose key, other XKB options, the mouse cursor theme and size, and when to turn the screen off, lock and suspend; monitor settings may follow.
+A text interface for configuring Sway, written in Odin. So far it sets the keyboard layouts, the shortcut that switches them, the Compose key, other XKB options, the mouse cursor theme and size, and when to turn the screen off, lock and suspend; monitor settings may follow. Its own colour theme can be chosen too.
 
 ## Build
 
@@ -16,11 +16,11 @@ The Sway installers in this repo do not build it.
 
 ## Use
 
-Run `swaywzd` in a terminal. It has three tabs: Keyboard, Mouse cursor and Power.
+Run `swaywzd` in a terminal. It has four tabs: Keyboard, Mouse cursor, Power and Appearance.
 
 | Key | What it does |
 |---|---|
-| Alt+K / Alt+M / Alt+P, Ctrl+Page Up / Page Down, mouse | Switch tabs |
+| Alt+K / Alt+M / Alt+P / Alt+A, Ctrl+Page Up / Page Down, mouse | Switch tabs |
 | Tab, mouse | Move between the lists and boxes |
 | F5 | Try: use the settings of all tabs now, without saving |
 | F2 | Save: use the settings of all tabs now and write the files. The status line then says "Saved" |
@@ -62,13 +62,18 @@ There are screen off and suspend times for battery and for AC power, and two for
 
 This tab needs the `idle-power.sh` script of this repo's Sway configs, which runs `swayidle`. Trying restarts it with the chosen times.
 
+### Appearance
+
+The colour theme of swaywzd itself, one of those built into `ovisiotui`. Selecting a theme with the arrows or a click applies it and saves it at once; F2 and F5 are not needed. The default is Turbo Vision.
+
 ## What it changes
 
-Only three files in `~/.config/sway`, and only a tab whose settings you changed is written:
+Three files in `~/.config/sway` and one of its own, and only a tab whose settings you changed is written:
 
 - `keyboard.conf` (or the file given with `--config`): the `xkb_layout`, `xkb_variant` and `xkb_options` lines for `input type:keyboard`
 - `cursor.conf` in the same directory: the `xcursor_theme` line for `seat *` or `seat seat0`
 - `scripts/idle.conf` in the same directory: one `<key> <seconds or off>` line for each time
+- `~/.config/swaywzd/theme.conf` (`$XDG_CONFIG_HOME` instead of `~/.config` if set): a `theme <name>` line. `--config` does not move it
 
 Comments and other lines are kept, and so are options that XKB does not list; those are shown under "Unknown options".
 

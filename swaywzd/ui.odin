@@ -1,7 +1,8 @@
 package main
 
 // The program's window: a tab for each group of settings, and what they
-// share: the event loop, trying, saving and quitting.
+// share: the event loop, trying, saving and quitting. The appearance tab is
+// about swaywzd itself and has no part in the last three.
 
 import tui "../../ovisiotui"
 
@@ -17,6 +18,7 @@ Page :: enum {
 	Keyboard,
 	Cursor,
 	Power,
+	Appearance,
 }
 
 Shell :: struct {
@@ -25,6 +27,7 @@ Shell :: struct {
 	keyboard:  Keyboard_Screen,
 	cursor:    Cursor_Screen,
 	power:     Idle_Screen,
+	theme:     Theme_Screen,
 	page:      tui.Choice_Model, // a Page
 	page_seen: tui.Watch,
 	info:      tui.Text_Model,
@@ -33,9 +36,10 @@ Shell :: struct {
 }
 
 // Load everything and run until the user quits. The other settings are in
-// files next to `keyboard_path`. Returns an error message (temp allocated),
-// "" on success.
-shell_run :: proc(keyboard_path: string) -> string {
+// files next to `keyboard_path`; the colour theme is in `theme_path`, or not
+// saved if that is "". Returns an error message (temp allocated), "" on
+// success.
+shell_run :: proc(keyboard_path, theme_path: string) -> string {
 	xkb: Xkb_Catalog
 	defer xkb_catalog_destroy(&xkb)
 	if error := xkb_catalog_load(&xkb); error != "" {
@@ -72,7 +76,17 @@ shell_run :: proc(keyboard_path: string) -> string {
 	app: tui.App
 	tui.app_init(&app)
 	defer tui.app_destroy(&app)
-	shell_init(&sh, &app, &xkb, &themes, keyboard, cursor, idle, sway_runner())
+	shell_init(
+		&sh,
+		&app,
+		&xkb,
+		&themes,
+		keyboard,
+		cursor,
+		idle,
+		sway_runner(),
+		theme_path,
+	)
 	for shell_step(&sh) {}
 	return ""
 }
@@ -88,6 +102,7 @@ shell_init :: proc(
 	cursor: Settings(Cursor_Settings),
 	idle: Settings(Idle_Settings),
 	sway: Sway_Runner,
+	theme_path: string,
 ) {
 	sh.app, sh.sway = app, sway
 	tui.choice_model_init(&sh.page)
@@ -101,6 +116,8 @@ shell_init :: proc(
 	tui.tabs_add(tabs, "~M~ouse cursor", page)
 	page = idle_screen_init(&sh.power, idle)
 	tui.tabs_add(tabs, "~P~ower", page)
+	page = theme_screen_init(&sh.theme, app, theme_path)
+	tui.tabs_add(tabs, "~A~ppearance", page)
 	tui.desktop_set_root(app.desktop, tabs)
 	refresh(sh)
 }
@@ -110,6 +127,7 @@ shell_destroy :: proc(sh: ^Shell) {
 	keyboard_screen_destroy(&sh.keyboard)
 	cursor_screen_destroy(&sh.cursor)
 	idle_screen_destroy(&sh.power)
+	theme_screen_destroy(&sh.theme)
 	tui.text_model_destroy(&sh.info)
 }
 
@@ -127,6 +145,9 @@ shell_step :: proc(sh: ^Shell, timeout_ms := -1) -> bool {
 	cursor_screen_handle(&sh.cursor)
 	keyboard_screen_handle(&sh.keyboard, ev)
 	idle_screen_handle(&sh.power)
+	if !theme_screen_handle(&sh.theme) {
+		sh.notice = "Cannot save the theme"
+	}
 	if ev.kind == .Activated {
 		switch ev.id {
 		case CMD_SAVE:

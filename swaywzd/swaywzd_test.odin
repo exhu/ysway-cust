@@ -206,6 +206,7 @@ Harness :: struct {
 	path:        string, // keyboard.conf
 	cursor_path: string,
 	idle_path:   string, // scripts/idle.conf
+	theme_path:  string,
 	running:     bool,
 	refuse:      string, // Sway refuses commands containing this
 	commands:    [dynamic]string,
@@ -230,6 +231,7 @@ harness_init :: proc(
 
 	idle_path := conf_sibling_path(h.path, "scripts/idle.conf")
 	h.idle_path = strings.clone(idle_path)
+	h.theme_path = strings.concatenate({dir, "/swaywzd/theme.conf"})
 
 	xkb_catalog_parse(&h.xkb, strings.clone(LST))
 	make_themes(t, dir)
@@ -263,6 +265,7 @@ harness_init :: proc(
 		h.cursor,
 		h.idle,
 		sway_runs ? runner : {},
+		strings.clone(h.theme_path, context.temp_allocator),
 	)
 	h.running = true
 }
@@ -282,6 +285,7 @@ harness_destroy :: proc(h: ^Harness) {
 	delete(h.path)
 	delete(h.cursor_path)
 	delete(h.idle_path)
+	delete(h.theme_path)
 	clear_commands(h)
 	delete(h.commands)
 }
@@ -575,6 +579,7 @@ test_include_check :: proc(t: ^testing.T) {
 
 ALT_K :: "\x1bk"
 ALT_M :: "\x1bm"
+ALT_A :: "\x1ba"
 
 @(private = "file")
 cursor_text :: proc(h: ^Harness) -> string {
@@ -919,4 +924,73 @@ test_idle_hint :: proc(t: ^testing.T) {
 	text = "set $i ~/.config/sway/scripts/idle-power.sh\nexec $i start\n"
 	testing.expect_value(t, os.write_entire_file(config, text), nil)
 	testing.expect_value(t, idle_conf_hint(h.idle_path), "")
+}
+
+@(test)
+theme_file :: proc(t: ^testing.T) {
+	dir, err := os.make_directory_temp("", "swaywzd-test-*", context.allocator)
+	testing.expect_value(t, err, nil)
+	defer delete(dir)
+	defer os.remove_all(dir)
+	path := fmt.tprintf("%s/swaywzd/theme.conf", dir)
+
+	testing.expect_value(t, theme_load(path), 0) // no file
+	testing.expect_value(t, theme_load(""), 0)
+	for make_theme, i in tui.BUILTIN_THEMES {
+		testing.expect_value(t, theme_save(path, make_theme().name), "")
+		testing.expect_value(t, theme_load(path), i)
+	}
+	testing.expect_value(t, theme_save(path, "No such theme"), "")
+	testing.expect_value(t, theme_load(path), 0)
+}
+
+@(test)
+theme_is_applied_saved_and_restored :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	themes := tui.BUILTIN_THEMES
+	first, second := themes[0]().name, themes[1]().name
+	testing.expect_value(t, tui.app_theme(&h.app).name, first)
+
+	press(&h, ALT_A)
+	testing.expect(t, !os.exists(h.theme_path))
+	press(&h, DOWN)
+	testing.expect_value(t, tui.app_theme(&h.app).name, second)
+	testing.expect_value(t, h.shell.info.text, "")
+	data, _ := os.read_entire_file(h.theme_path, context.temp_allocator)
+	want := fmt.tprintf("theme %s\n", second)
+	testing.expect_value(t, string(data), want)
+
+	// As at the next start.
+	app: tui.App
+	be: tui.Test_Backend
+	tui.test_backend_init(&be, 80, 25)
+	defer tui.test_backend_destroy(&be)
+	tui.app_init(&app, tui.test_backend(&be))
+	screen: Theme_Screen
+	defer theme_screen_destroy(&screen)
+	defer tui.app_destroy(&app)
+	page := theme_screen_init(&screen, &app, h.theme_path)
+	tui.desktop_set_root(app.desktop, page)
+	testing.expect_value(t, tui.app_theme(&app).name, second)
+	testing.expect_value(t, screen.themes.selected, 1)
+
+	press(&h, F10) // nothing to ask
+	testing.expect(t, !h.running)
+}
+
+@(test)
+theme_that_cannot_be_saved :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	// A file where the directory should be.
+	blocker := fmt.tprintf("%s/swaywzd", h.dir)
+	testing.expect_value(t, os.write_entire_file(blocker, ""), nil)
+
+	press(&h, ALT_A, DOWN)
+	themes := tui.BUILTIN_THEMES
+	testing.expect_value(t, tui.app_theme(&h.app).name, themes[1]().name)
+	testing.expect_value(t, h.shell.info.text, "Cannot save the theme")
 }

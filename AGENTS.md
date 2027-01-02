@@ -8,7 +8,7 @@ Personal Sway (swaywm) install scripts and configs: shared files in `common/`, a
 - `debian/`: everything for a minimal Debian 13 without a desktop or login manager, started from a text console. No KDE packages.
 - `common/config/`: configs, Sway scripts and system files that are the same on every system, mirroring `~/.config` in `.config/` and `/etc` in `etc/`. Nothing here may depend on one system's setup.
 - `scripts/`: tools that the user runs directly, on any system. Sway and the configs must work without them.
-- `swaywzd/`: a TUI program in Odin that edits the Sway config (`keyboard.conf`, `cursor.conf` and `scripts/idle.conf` so far). It uses the `ovisiotui` library in `../ovisiotui` and follows its code style. It works on every system, and the installers do not depend on it.
+- `swaywzd/`: a TUI program in Odin that edits the Sway config (`keyboard.conf`, `cursor.conf` and `scripts/idle.conf` so far) and saves its own colour theme in `~/.config/swaywzd/theme.conf`. It uses the `ovisiotui` library in `../ovisiotui` and follows its code style. It works on every system, and the installers do not depend on it.
 - Another OS or computer gets its own sibling directory with the same structure.
 - The root holds only general files: `README.md`, `AGENTS.md`, `CLAUDE.md`, `TODO.md`.
 

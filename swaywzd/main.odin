@@ -9,7 +9,8 @@ USAGE :: `Usage: swaywzd [--config FILE]
 
 Choose keyboard layouts, the shortcut that switches them, the Compose key,
 other XKB options, the mouse cursor, and when to turn the screen off, lock
-and suspend in Sway.
+and suspend in Sway. The colour theme of swaywzd itself is saved in
+swaywzd/theme.conf in your config directory (~/.config).
 
   --config FILE  the file to edit, instead of keyboard.conf in Sway's
                  config directory (~/.config/sway); cursor.conf is taken
@@ -52,5 +53,5 @@ run :: proc(args: []string) -> string {
 			return "cannot find the config directory: HOME is not set"
 		}
 	}
-	return shell_run(path)
+	return shell_run(path, theme_conf_path(context.temp_allocator))
 }
