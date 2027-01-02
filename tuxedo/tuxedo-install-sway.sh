@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Installs Sway and its companion tools on TUXEDO OS 24.04 and copies the
-# configs from this directory into ~/.config. Safe to run more than once.
-# With --configs-only it only copies the configs, without apt or sudo.
+# configs from this directory and common/config into ~/.config. Safe to run more
+# than once. With --configs-only it only copies the configs, without apt or sudo.
 # See tuxedo.md for what each package does.
 set -euo pipefail
 
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_CONFIG="$REPO_DIR/.config"
+# Shared by all systems; a file in REPO_CONFIG wins over the same one here
+COMMON_CONFIG="$REPO_DIR/../common/config"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -44,6 +46,7 @@ die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 # swaywzd saves hold your own choices, so they are only copied when missing.
 install_file() {
     local source="$REPO_CONFIG/$1" target="$CONFIG_HOME/$1"
+    [[ -f "$source" ]] || source="$COMMON_CONFIG/.config/$1"
 
     if [[ -L "$target" && "$(readlink -f -- "$target")" == "$(readlink -f -- "$source")" ]]; then
         rm -- "$target"
@@ -71,13 +74,15 @@ install_file() {
 }
 
 # copy_config <path relative to .config>
-# Copies a file or a whole directory. Files that only you have stay.
+# Copies a file or a whole directory, from common/config and from this
+# directory. Files that only you have stay.
 copy_config() {
-    local source="$REPO_CONFIG/$1" target="$CONFIG_HOME/$1" file
+    local source="$REPO_CONFIG/$1" target="$CONFIG_HOME/$1" root file
 
-    # Earlier versions of this script linked the configs into the repo
-    if [[ -d "$source" && -L "$target" ]]; then
-        if [[ "$(readlink -f -- "$target")" == "$(readlink -f -- "$source")" ]]; then
+    # Earlier versions of this script linked the configs into the repo. Some of
+    # the linked directories are gone from it since.
+    if [[ -L "$target" && ! -f "$source" && ! -f "$COMMON_CONFIG/.config/$1" ]]; then
+        if [[ "$(readlink -m -- "$target")" == "$(readlink -m -- "$source")" ]]; then
             rm -- "$target"
             info "Removed the link: $target"
         else
@@ -86,8 +91,10 @@ copy_config() {
         fi
     fi
     while IFS= read -r -d '' file; do
-        install_file "${file#"$REPO_CONFIG/"}"
-    done < <(find "$source" -type f -print0)
+        install_file "$file"
+    done < <(for root in "$COMMON_CONFIG/.config" "$REPO_CONFIG"; do
+        [[ ! -e "$root/$1" ]] || (cd -- "$root" && find "$1" -type f -print0)
+    done | sort -zu)
 }
 
 # These packages add themselves to every graphical session, Plasma included.
@@ -183,14 +190,14 @@ chrome_use_kwallet() {
 set_power_button_and_lid() {
     local file=etc/systemd/logind.conf.d/90-sway-power.conf
 
-    if cmp -s -- "$REPO_DIR/$file" "/$file"; then
+    if cmp -s -- "$COMMON_CONFIG/$file" "/$file"; then
         info "Already installed: /$file"
     else
         if [[ -e "/$file" ]]; then
             sudo mv -- "/$file" "/$file.bak-$STAMP"
             info "Backed up: /$file.bak-$STAMP"
         fi
-        sudo install -D -m 644 -- "$REPO_DIR/$file" "/$file"
+        sudo install -D -m 644 -- "$COMMON_CONFIG/$file" "/$file"
         info "Installed: /$file"
     fi
     # Reload, not restart: a restart could disturb the running session

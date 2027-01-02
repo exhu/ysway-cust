@@ -5,7 +5,9 @@
 set -euo pipefail
 
 sink=@DEFAULT_AUDIO_SINK@
+# Plasma's sound where it is installed, otherwise the freedesktop one
 sound=/usr/share/sounds/ocean/stereo/audio-volume-change.oga
+[[ -f "$sound" ]] || sound=/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga
 
 # One at a time, so fast scrolling cannot show an old level last
 exec 9> "${XDG_RUNTIME_DIR:?}/sway-volume.lock"

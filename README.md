@@ -18,18 +18,27 @@ For a Debian installed without a desktop, which starts in a text console:
 
 Then log out, log in again and type `sway`. Packages, shortcuts, configuration, starting Sway automatically and how to undo it: [debian/debian.md](debian/debian.md).
 
+## Where the configs are
+
+- [`common/config/`](common/config): the configs and Sway scripts that all systems share. `.config/` is copied to `~/.config` and `etc/` to `/etc`.
+- `tuxedo/` and `debian/`: each system's installer and documentation, and only what differs. The main one is `.config/sway/system.conf`, which the shared Sway config includes.
+
+Each installer copies both. Where both have the same file, the system's own one is used.
+
 ## Why the power button and lid need sudo
 
-Most configs here are copied to `~/.config`, which needs no root. The power button and lid are different: in Sway they are handled by `systemd-logind`, a system service that reads its settings only from system folders such as `/etc/systemd/`. The installer therefore uses sudo to copy `90-sway-power.conf` there ([TUXEDO](tuxedo/etc/systemd/logind.conf.d/90-sway-power.conf), [Debian](debian/etc/systemd/logind.conf.d/90-sway-power.conf)). Until it has run, the power button shuts the laptop down instead of suspending it. After editing the file, run the installer again.
+Most configs here are copied to `~/.config`, which needs no root. The power button and lid are different: in Sway they are handled by `systemd-logind`, a system service that reads its settings only from system folders such as `/etc/systemd/`. The installer therefore uses sudo to copy `90-sway-power.conf` there ([the file](common/config/etc/systemd/logind.conf.d/90-sway-power.conf)). Until it has run, the power button shuts the laptop down instead of suspending it. After editing the file, run the installer again.
 
 Plasma needs no sudo because it does not change the system settings. While you are logged in, its power service, PowerDevil, asks `systemd-logind` to leave the button and lid alone (an "inhibitor lock") and handles them itself, using settings from your home folder. Sway could do the same with `systemd-inhibit` and a key binding, but that needs a background process that must keep running, plus its own battery check for the lid. A system file is simpler.
 
-## Common scripts
+## Scripts
 
-These work on any system with Sway and Python 3. To list the shortcuts of the running Sway session:
+[`scripts/`](scripts) holds tools that you run yourself. Sway and the other customizations work without them, and the installers do not copy them. They work on any system with Sway and Python 3.
+
+To list the shortcuts of the running Sway session:
 
 ```sh
-./common/scripts/list-shortcuts.py
+./scripts/list-shortcuts.py
 ```
 
 It shows the config Sway has loaded, so reload Sway to see your latest edits.
@@ -40,7 +49,7 @@ A text interface for choosing keyboard layouts, the shortcut that switches them,
 
 ## Setting up another system
 
-Give each OS or computer its own directory, using `tuxedo/` as the example for a system with KDE Plasma, or `debian/` for one without a desktop. The TUXEDO setup borrows several things from Plasma. On a system without KDE, choose a replacement for each:
+Give each OS or computer its own directory for what differs from `common/config/`, using `tuxedo/` as the example for a system with KDE Plasma, or `debian/` for one without a desktop. The TUXEDO setup borrows several things from Plasma. On a system without KDE, choose a replacement for each:
 
 | Needed for | On TUXEDO (KDE) | Without KDE |
 |---|---|---|

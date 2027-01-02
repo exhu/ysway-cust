@@ -157,7 +157,7 @@ In Waybar, click the volume, network or Bluetooth item to open its settings, rig
 
 ## Configuration
 
-The installer copies these into `~/.config`. After editing a file in this repo, apply it with the command below, which needs no sudo, then reload Sway:
+The installer copies these into `~/.config`. The **In** column says where each one is in this repo: `common/` is [`common/config/`](../common/config), shared with the other system, and `debian/` is this directory. After editing a file in this repo, apply it with the command below, which needs no sudo, then reload Sway:
 
 ```sh
 ./debian/debian-install-sway.sh --configs-only
@@ -166,33 +166,34 @@ The installer copies these into `~/.config`. After editing a file in this repo, 
 - A file in `~/.config` that differs from the repo is renamed to `<file>.bak-<date>` and replaced.
 - `keyboard.conf`, `cursor.conf` and `scripts/idle.conf` hold your own choices, for example from `swaywzd`, so they are only copied when missing. To get the repo's version again, delete yours and run the command.
 - Files that only you have stay, including those since deleted from the repo.
-- To keep a change you made in `~/.config`, copy the file into this repo.
+- To keep a change you made in `~/.config`, copy the file into the directory it came from. A change in `common/` applies to both systems.
 
-| File | What it does |
-|---|---|
-| `.config/sway/config` | Displays, touchpad, shortcuts, startup programs. Reload with Super+Shift+C; startup programs change at the next login |
-| `.config/sway/keyboard.conf` | Keyboard layouts, the shortcut that switches them, the Compose key and other XKB options. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
-| `.config/sway/cursor.conf` | Mouse cursor theme and size. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md), which also explains the separate setting of GTK apps |
-| `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
-| `.config/sway/scripts/volume.sh` | Volume step (5%), and the popup and sound shown on a change |
-| `.config/sway/scripts/brightness.sh` | Brightness step (5%) and minimum (about 1%) |
-| `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
-| `.config/sway/scripts/idle-power.sh` | What happens when you are idle or the screen is locked |
-| `.config/sway/scripts/idle.conf` | The times for the above. `swaywzd` edits it |
-| `.config/sway/scripts/print-outputs.sh` | Prints the current monitor layout as Sway config lines |
-| `.config/foot/foot.ini` | Terminal shell (fish) and font (Google Sans Code, size 14). Debian does not package this font, so foot uses Hack until you put the font files in `~/.local/share/fonts`. Also the colours: the standard VGA palette, so that `mc` looks right, with bold text in the bright colours. If fish shows commands in unreadable dark blue, run `set -U fish_color_command brblue` once. Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
-| `.config/waybar/config` | Which items the bar shows and what clicks do |
-| `.config/waybar/style.css` | Bar colours and spacing |
-| `.config/mako/config` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
-| `.config/swaylock/config` | How the lock screen looks. Applies the next time the screen locks |
-| `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps; turns off the GTK `Inhibit` portal so apps such as Firefox keep the screen awake via Wayland |
-| `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`: run the installer again, without `--configs-only`, after editing |
+| File | In | What it does |
+|---|---|---|
+| `.config/sway/config` | `common/` | Displays, touchpad, shortcuts, startup programs. Reload with Super+Shift+C; startup programs change at the next login |
+| `.config/sway/system.conf` | `debian/` | What differs between the systems: wallpaper, laptop screen scale, file manager, SSH agent, and this system's own startup programs. Included by `config` |
+| `.config/sway/keyboard.conf` | `common/` | Keyboard layouts, the shortcut that switches them, the Compose key and other XKB options. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
+| `.config/sway/cursor.conf` | `debian/` | Mouse cursor theme and size. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md), which also explains the separate setting of GTK apps |
+| `.config/sway/scripts/screenshot.sh` | `common/` | The three screenshot modes |
+| `.config/sway/scripts/volume.sh` | `common/` | Volume step (5%), and the popup and sound shown on a change |
+| `.config/sway/scripts/brightness.sh` | `common/` | Brightness step (5%) and minimum (about 1%) |
+| `.config/sway/scripts/auto-laptop-screen.sh` | `common/` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
+| `.config/sway/scripts/idle-power.sh` | `common/` | What happens when you are idle or the screen is locked |
+| `.config/sway/scripts/idle.conf` | `common/` | The times for the above. `swaywzd` edits it |
+| `.config/sway/scripts/print-outputs.sh` | `common/` | Prints the current monitor layout as Sway config lines |
+| `.config/foot/foot.ini` | `common/` | Terminal shell (fish) and font (Google Sans Code, size 14). Debian does not package this font, so foot uses Hack until you put the font files in `~/.local/share/fonts`. Also the colours: the standard VGA palette, so that `mc` looks right, with bold text in the bright colours. If fish shows commands in unreadable dark blue, run `set -U fish_color_command brblue` once. Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
+| `.config/waybar/config` | `common/` | Which items the bar shows and what clicks do |
+| `.config/waybar/style.css` | `common/` | Bar colours and spacing |
+| `.config/mako/config` | `common/` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
+| `.config/swaylock/config` | `debian/` | How the lock screen looks. Applies the next time the screen locks |
+| `.config/xdg-desktop-portal/sway-portals.conf` | `debian/` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps; turns off the GTK `Inhibit` portal so apps such as Firefox keep the screen awake via Wayland |
+| `etc/systemd/logind.conf.d/90-sway-power.conf` | `common/` | Power button and lid. Copied to `/etc`: run the installer again, without `--configs-only`, after editing |
 
 ### Monitors
 
-Every screen uses 100% scale at first. If text on a laptop screen is too small, enable the `output eDP-1 scale 2` line in the Sway config; values such as 1.5 work too.
+Every screen uses 100% scale at first. If text on a laptop screen is too small, enable the `output eDP-1 scale 2` line in `.config/sway/system.conf`; values such as 1.5 work too.
 
-The laptop screen turns off when you connect an external monitor and back on when you disconnect the last one; its windows move to the screen that is on. This is done by `auto-laptop-screen.sh`, which runs in the background. To use both screens at once, stop it with `pkill -f auto-laptop-screen.sh` and run `swaymsg output eDP-1 enable`; it starts again the next time you log in, not when you reload Sway. To always use both, remove its `exec` line from the Sway config. The script expects the laptop screen to be called `eDP-1`, which is usual; check with `swaymsg -t get_outputs`, and add another name after the script on its `exec` line.
+The laptop screen turns off about a second after you connect an external monitor, and back on when you disconnect the last one; its windows move to the screen that is on. This is done by `auto-laptop-screen.sh`, which runs in the background. To use both screens at once, stop it with `pkill -f auto-laptop-screen.sh` and run `swaymsg output eDP-1 enable`; it starts again the next time you log in, not when you reload Sway. To always use both, remove its `exec` line from the Sway config. The script expects the laptop screen to be called `eDP-1`, which is usual; check with `swaymsg -t get_outputs`, and add another name after the script on its `exec` line.
 
 The Dell U2724DE runs at 120 Hz (its own default is 60 Hz), set by its `output` line in the Sway config. Other monitors use their default mode.
 
@@ -205,7 +206,7 @@ External monitors are placed automatically. To arrange them yourself:
    ~/.config/sway/scripts/print-outputs.sh
    ```
 
-3. Paste the lines into the "Displays" section of `.config/sway/config`, below the existing `output` lines, and reload with Super+Shift+C.
+3. Paste the lines into the "Displays" section of `common/config/.config/sway/config`, below the existing `output` lines, and reload with Super+Shift+C.
 
 Monitors that are off, such as the laptop screen while an external monitor is in use, are not saved.
 

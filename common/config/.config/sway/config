@@ -1,4 +1,5 @@
-# Sway config for Debian. Explained in debian.md; reference: man 5 sway
+# Sway config. Explained in tuxedo.md and debian.md; reference: man 5 sway
+# The settings that differ between systems are in system.conf.
 # Reload after editing: Super+Shift+c
 
 ### Variables
@@ -7,14 +8,11 @@ set $left h
 set $down j
 set $up k
 set $right l
-# Sway is started from a text console, which sets the session type to "tty". Tell
-# apps such as Chrome that this is Wayland. Also use the SSH agent that comes with
-# gnome-keyring, unless the session already has one.
-set $session_env XDG_CURRENT_DESKTOP=sway XDG_SESSION_TYPE=wayland SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/gcr/ssh}"
-set $with_env env $session_env
+# Sets $session_env, $with_env, $files and $wallpaper, and starts this system's
+# own programs
+include system.conf
 set $term $with_env foot
 set $menu $with_env fuzzel --terminal='foot -e'
-set $files $with_env thunar
 set $screenshot ~/.config/sway/scripts/screenshot.sh
 set $idle_power ~/.config/sway/scripts/idle-power.sh
 set $lock $idle_power lock
@@ -34,9 +32,7 @@ client.focused #89b4fa #313244 #cdd6f4 #89b4fa #89b4fa
 # The lock screen uses the same picture: ~/.config/swaylock/config
 # The plain colour stays if the picture is missing.
 output * bg #1e1e2e solid_color
-output * bg /usr/share/backgrounds/sway/Sway_Wallpaper_Blue_2048x1536.png fill #1e1e2e
-# On a high-resolution laptop screen, make everything larger:
-# output eDP-1 scale 2
+output * bg $wallpaper fill #1e1e2e
 # Named by make, model and serial, because port names such as DP-6 can change
 output "Dell Inc. DELL U2724DE 3MTC834" mode 2560x1440@120Hz
 output "Dell Inc. DELL U2724DE 3MTC834" adaptive_sync on
@@ -231,11 +227,10 @@ exec ~/.config/sway/scripts/auto-laptop-screen.sh
 exec mako
 exec nm-applet --indicator
 exec blueman-applet
-exec lxpolkit
 
 # Turns screens off, locks and suspends when idle; locks before every suspend.
 # The times are in scripts/idle.conf (swaywzd edits them).
-# The power button and lid are set in etc/systemd/logind.conf.d (see debian.md).
+# The power button and lid are set in etc/systemd/logind.conf.d (see tuxedo.md or debian.md).
 exec $idle_power start
 
 include /etc/sway/config.d/*

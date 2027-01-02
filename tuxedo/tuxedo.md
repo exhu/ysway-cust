@@ -20,8 +20,8 @@ Run it as your normal user; it asks for your sudo password to install packages a
 |---|---|---|
 | **Core** | | |
 | `sway` | The window manager itself | `.config/sway/config` |
-| `swaybg` | Draws the desktop background (the DarkestHour wallpaper here, also used by the lock screen) | sway config, `output * bg` |
-| `plasma-workspace-wallpapers` | Contains the DarkestHour wallpaper. Already part of TUXEDO OS | sway config, `output * bg`, and `.config/swaylock/config` |
+| `swaybg` | Draws the desktop background (the DarkestHour wallpaper here, also used by the lock screen) | `$wallpaper` in `.config/sway/system.conf` |
+| `plasma-workspace-wallpapers` | Contains the DarkestHour wallpaper. Already part of TUXEDO OS | `$wallpaper` in `.config/sway/system.conf`, and `.config/swaylock/config` |
 | `swayidle` | Runs commands when you are inactive: screens off, lock and suspend | `.config/sway/scripts/idle-power.sh` |
 | `swaylock` | The lock screen; type your login password and press Enter. It shows a ring with the keyboard layout, Caps Lock state and failed attempts | `.config/swaylock/config` |
 | `xwayland` | Lets older X11 apps run in Sway | Defaults |
@@ -39,7 +39,7 @@ Run it as your normal user; it asks for your sudo password to install packages a
 | `wl-clipboard` | Copies the image to the clipboard (`wl-copy`, `wl-paste`) | same script |
 | `jq` | Reads Sway's window list to find the focused window | same script |
 | **Brightness and sound** | | |
-| `brightnessctl` | Changes screen brightness | sway config, key bindings |
+| `brightnessctl` | Changes screen brightness | `.config/sway/scripts/brightness.sh` |
 | `brightness-udev` | Lets users in the `video` group change brightness without root. Without it, the brightness keys do nothing | n/a |
 | `playerctl` | Play, pause, next and previous for media players and browsers | sway config, key bindings |
 | `wireplumber` | Provides `wpctl`, which changes volume. Already used by Plasma | `.config/sway/scripts/volume.sh` |
@@ -110,7 +110,7 @@ In Waybar, click the volume, network or Bluetooth item to open its settings, rig
 
 ## Configuration
 
-The installer copies these into `~/.config`. After editing a file in this repo, apply it with the command below, which needs no sudo, then reload Sway:
+The installer copies these into `~/.config`. The **In** column says where each one is in this repo: `common/` is [`common/config/`](../common/config), shared with the other system, and `tuxedo/` is this directory. After editing a file in this repo, apply it with the command below, which needs no sudo, then reload Sway:
 
 ```sh
 ./tuxedo/tuxedo-install-sway.sh --configs-only
@@ -119,26 +119,28 @@ The installer copies these into `~/.config`. After editing a file in this repo, 
 - A file in `~/.config` that differs from the repo is renamed to `<file>.bak-<date>` and replaced.
 - `keyboard.conf`, `cursor.conf` and `scripts/idle.conf` hold your own choices, for example from `swaywzd`, so they are only copied when missing. To get the repo's version again, delete yours and run the command.
 - Files that only you have stay, including those since deleted from the repo.
-- To keep a change you made in `~/.config`, copy the file into this repo.
+- To keep a change you made in `~/.config`, copy the file into the directory it came from. A change in `common/` applies to both systems.
 
-| File | What it does |
-|---|---|
-| `.config/sway/config` | Displays, touchpad, shortcuts, startup programs. Reload with Super+Shift+C; startup programs change at the next login |
-| `.config/sway/keyboard.conf` | Keyboard layouts, the shortcut that switches them, the Compose key and other XKB options. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
-| `.config/sway/cursor.conf` | Mouse cursor theme and size. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md), which also explains the separate setting of GTK apps |
-| `.config/sway/scripts/screenshot.sh` | The three screenshot modes |
-| `.config/sway/scripts/volume.sh` | Volume step (5%), and the popup and sound shown on a change |
-| `.config/sway/scripts/auto-laptop-screen.sh` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
-| `.config/sway/scripts/idle-power.sh` | What happens when you are idle or the screen is locked |
-| `.config/sway/scripts/idle.conf` | The times for the above. `swaywzd` edits it |
-| `.config/sway/scripts/print-outputs.sh` | Prints the current monitor layout as Sway config lines |
-| `.config/foot/foot.ini` | Terminal shell (fish) and font (Google Sans Code, size 12). The installer does not install this font: on a new system, put its files in `~/.local/share/fonts`. Without it, foot uses Hack or the system monospace font. Also the colours: the standard VGA palette, so that `mc` looks right, with bold text in the bright colours. If fish shows commands in unreadable dark blue, run `set -U fish_color_command brblue` once. Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
-| `.config/waybar/config` | Which items the bar shows and what clicks do |
-| `.config/waybar/style.css` | Bar colours and spacing |
-| `.config/mako/config` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
-| `.config/swaylock/config` | How the lock screen looks. Applies the next time the screen locks |
-| `.config/xdg-desktop-portal/sway-portals.conf` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps; turns off the GTK `Inhibit` portal so apps such as Firefox keep the screen awake via Wayland |
-| `etc/systemd/logind.conf.d/90-sway-power.conf` | Power button and lid. Copied to `/etc`: run the installer again, without `--configs-only`, after editing |
+| File | In | What it does |
+|---|---|---|
+| `.config/sway/config` | `common/` | Displays, touchpad, shortcuts, startup programs. Reload with Super+Shift+C; startup programs change at the next login |
+| `.config/sway/system.conf` | `tuxedo/` | What differs between the systems: wallpaper, laptop screen scale, file manager, SSH agent, and this system's own startup programs. Included by `config` |
+| `.config/sway/keyboard.conf` | `common/` | Keyboard layouts, the shortcut that switches them, the Compose key and other XKB options. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md) |
+| `.config/sway/cursor.conf` | `tuxedo/` | Mouse cursor theme and size. Edit it by hand and reload Sway, or use [swaywzd](../swaywzd/README.md), which also explains the separate setting of GTK apps |
+| `.config/sway/scripts/screenshot.sh` | `common/` | The three screenshot modes |
+| `.config/sway/scripts/volume.sh` | `common/` | Volume step (5%), and the popup and sound shown on a change |
+| `.config/sway/scripts/brightness.sh` | `common/` | Brightness step (5%) and minimum (about 1%) |
+| `.config/sway/scripts/auto-laptop-screen.sh` | `common/` | Turns the laptop screen off while an external monitor is in use, and back on when there is none |
+| `.config/sway/scripts/idle-power.sh` | `common/` | What happens when you are idle or the screen is locked |
+| `.config/sway/scripts/idle.conf` | `common/` | The times for the above. `swaywzd` edits it |
+| `.config/sway/scripts/print-outputs.sh` | `common/` | Prints the current monitor layout as Sway config lines |
+| `.config/foot/foot.ini` | `common/` | Terminal shell (fish) and font (Google Sans Code, size 14). The installer does not install this font: on a new system, put its files in `~/.local/share/fonts`. Without it, foot uses Hack or the system monospace font. Also the colours: the standard VGA palette, so that `mc` looks right, with bold text in the bright colours. If fish shows commands in unreadable dark blue, run `set -U fish_color_command brblue` once. Applies to new windows. Ctrl+Plus / Ctrl+Minus only change the current window |
+| `.config/waybar/config` | `common/` | Which items the bar shows and what clicks do |
+| `.config/waybar/style.css` | `common/` | Bar colours and spacing |
+| `.config/mako/config` | `common/` | How long notification popups stay on screen (7 seconds, volume 1.5 seconds). Apply with `makoctl reload` |
+| `.config/swaylock/config` | `tuxedo/` | How the lock screen looks. Applies the next time the screen locks |
+| `.config/xdg-desktop-portal/sway-portals.conf` | `tuxedo/` | Which program handles screen sharing, file dialogs and secrets for sandboxed apps; turns off the GTK `Inhibit` portal so apps such as Firefox keep the screen awake via Wayland |
+| `etc/systemd/logind.conf.d/90-sway-power.conf` | `common/` | Power button and lid. Copied to `/etc`: run the installer again, without `--configs-only`, after editing |
 
 ### Monitors
 
@@ -155,7 +157,7 @@ External monitors are placed automatically. To arrange them yourself:
    ~/.config/sway/scripts/print-outputs.sh
    ```
 
-3. Paste the lines into the "Displays" section of `.config/sway/config`, below the existing `output` lines, and reload with Super+Shift+C.
+3. Paste the lines into the "Displays" section of `common/config/.config/sway/config`, below the existing `output` lines, and reload with Super+Shift+C.
 
 Monitors that are off, such as the laptop screen while an external monitor is in use, are not saved.
 
