@@ -2,7 +2,7 @@ package main
 
 // The program's window: a tab for each group of settings, and what they
 // share: the event loop, trying, saving and quitting. The appearance tab is
-// about swaywzd itself and has no part in the last three.
+// about swaywzd itself: it is tried and saved too, but not through Sway.
 
 import tui "../../ovisiotui"
 
@@ -145,9 +145,6 @@ shell_step :: proc(sh: ^Shell, timeout_ms := -1) -> bool {
 	cursor_screen_handle(&sh.cursor)
 	keyboard_screen_handle(&sh.keyboard, ev)
 	idle_screen_handle(&sh.power)
-	if !theme_screen_handle(&sh.theme) {
-		sh.notice = "Cannot save the theme"
-	}
 	if ev.kind == .Activated {
 		switch ev.id {
 		case CMD_SAVE:
@@ -191,6 +188,17 @@ refresh :: proc(sh: ^Shell) {
 
 @(private = "file")
 unsaved :: proc(sh: ^Shell) -> bool {
+	return sway_unsaved(sh) || theme_screen_unsaved(&sh.theme)
+}
+
+@(private = "file")
+untried :: proc(sh: ^Shell) -> bool {
+	return sway_untried(sh) || theme_screen_untried(&sh.theme)
+}
+
+// The same, for the settings that Sway uses.
+@(private = "file")
+sway_unsaved :: proc(sh: ^Shell) -> bool {
 	return(
 		settings_unsaved(&sh.keyboard.settings) ||
 		settings_unsaved(&sh.cursor.settings) ||
@@ -199,7 +207,7 @@ unsaved :: proc(sh: ^Shell) -> bool {
 }
 
 @(private = "file")
-untried :: proc(sh: ^Shell) -> bool {
+sway_untried :: proc(sh: ^Shell) -> bool {
 	return(
 		settings_untried(&sh.keyboard.settings) ||
 		settings_untried(&sh.cursor.settings) ||
@@ -209,12 +217,17 @@ untried :: proc(sh: ^Shell) -> bool {
 
 @(private = "file")
 try :: proc(sh: ^Shell) {
+	theme := theme_screen_unsaved(&sh.theme) || theme_screen_untried(&sh.theme)
+	theme_screen_try(&sh.theme)
+	sway := sway_unsaved(sh) || sway_untried(sh)
 	if sh.sway.run == nil {
-		text := "Sway is not running, so there is nothing to try."
-		tui.app_message_box(sh.app, "Try", text)
+		if sway || !theme {
+			text := "Sway is not running, so there is nothing to try."
+			tui.app_message_box(sh.app, "Try", text)
+		}
 		return
 	}
-	if !unsaved(sh) && !untried(sh) {
+	if !sway && !theme {
 		sh.notice = "Nothing to try"
 		return
 	}
@@ -238,7 +251,11 @@ save :: proc(sh: ^Shell) -> bool {
 	keyboard := save_settings(sh, &sh.keyboard.settings)
 	cursor := save_settings(sh, &sh.cursor.settings)
 	power := save_settings(sh, &sh.power.settings)
-	return keyboard && cursor && power
+	error := theme_screen_save(&sh.theme)
+	if error != "" {
+		tui.app_message_box(sh.app, "Not saved", error)
+	}
+	return keyboard && cursor && power && error == ""
 }
 
 // Apply, then write the file, so that settings Sway refuses are never saved.

@@ -953,11 +953,16 @@ theme_is_applied_saved_and_restored :: proc(t: ^testing.T) {
 	first, second := themes[0]().name, themes[1]().name
 	testing.expect_value(t, tui.app_theme(&h.app).name, first)
 
-	press(&h, ALT_A)
-	testing.expect(t, !os.exists(h.theme_path))
-	press(&h, DOWN)
+	press(&h, ALT_A, DOWN)
+	testing.expect_value(t, tui.app_theme(&h.app).name, first)
+	testing.expect_value(t, h.shell.info.text, "Not saved")
+	press(&h, F5)
 	testing.expect_value(t, tui.app_theme(&h.app).name, second)
-	testing.expect_value(t, h.shell.info.text, "")
+	testing.expect_value(t, h.shell.info.text, "Trying, not saved")
+	testing.expect(t, !os.exists(h.theme_path))
+	press(&h, F2)
+	testing.expect_value(t, h.shell.info.text, "Saved")
+	testing.expect_value(t, len(h.commands), 0)
 	data, _ := os.read_entire_file(h.theme_path, context.temp_allocator)
 	want := fmt.tprintf("theme %s\n", second)
 	testing.expect_value(t, string(data), want)
@@ -989,8 +994,36 @@ theme_that_cannot_be_saved :: proc(t: ^testing.T) {
 	blocker := fmt.tprintf("%s/swaywzd", h.dir)
 	testing.expect_value(t, os.write_entire_file(blocker, ""), nil)
 
-	press(&h, ALT_A, DOWN)
+	press(&h, ALT_A, DOWN, F2, ENTER) // close the message
+	testing.expect_value(t, tui.desktop_modal(h.app.desktop), nil)
 	themes := tui.BUILTIN_THEMES
 	testing.expect_value(t, tui.app_theme(&h.app).name, themes[1]().name)
-	testing.expect_value(t, h.shell.info.text, "Cannot save the theme")
+	testing.expect_value(t, h.shell.info.text, "Trying, not saved")
+	testing.expect(t, theme_screen_unsaved(&h.shell.theme))
+}
+
+@(test)
+theme_tried_and_discarded :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h)
+	defer harness_destroy(&h)
+	themes := tui.BUILTIN_THEMES
+	press(&h, ALT_A, DOWN, ENTER)
+	testing.expect_value(t, tui.app_theme(&h.app).name, themes[1]().name)
+	press(&h, F10, ESC) // asks: cancel
+	testing.expect(t, h.running)
+	press(&h, F10, TAB, ENTER) // discard
+	testing.expect(t, !h.running)
+	testing.expect(t, !os.exists(h.theme_path))
+}
+
+@(test)
+theme_tried_without_sway :: proc(t: ^testing.T) {
+	h: Harness
+	harness_init(t, &h, sway_runs = false)
+	defer harness_destroy(&h)
+	themes := tui.BUILTIN_THEMES
+	press(&h, ALT_A, DOWN, F5)
+	testing.expect_value(t, tui.app_theme(&h.app).name, themes[1]().name)
+	testing.expect_value(t, tui.desktop_modal(h.app.desktop), nil)
 }

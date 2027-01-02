@@ -1,7 +1,7 @@
 package main
 
-// The appearance tab: swaywzd's own colour theme. It is not a Sway setting, so
-// it is applied and saved as soon as it is chosen.
+// The appearance tab: swaywzd's own colour theme. It is tried and saved like
+// the other settings, but it is not a Sway setting, so Sway has no part in it.
 
 import tui "../../ovisiotui"
 import "core:fmt"
@@ -54,7 +54,9 @@ Theme_Screen :: struct {
 	app:     ^tui.App,
 	path:    string, // "" if the theme cannot be saved
 	themes:  tui.List_Model,
-	applied: int, // in tui.BUILTIN_THEMES
+	// In tui.BUILTIN_THEMES, as is the chosen one, `themes.selected`.
+	applied: int,
+	saved:   int,
 }
 
 // `s` must not move afterwards: the widgets point to its models. Applies the saved theme and returns the page.
@@ -64,7 +66,8 @@ theme_screen_init :: proc(
 	path: string,
 ) -> ^tui.Widget {
 	s.app, s.path = app, strings.clone(path)
-	s.applied = theme_load(path)
+	s.saved = theme_load(path)
+	s.applied = s.saved
 	tui.list_model_init(&s.themes)
 	themes := tui.BUILTIN_THEMES
 	names: [len(tui.BUILTIN_THEMES)]string
@@ -74,7 +77,9 @@ theme_screen_init :: proc(
 	tui.list_model_set_items(&s.themes, names[:])
 	tui.list_model_set_selected(&s.themes, s.applied)
 	tui.app_set_theme(app, themes[s.applied]())
-	return tui.new_pane("Colour theme", tui.new_list_box(&s.themes))
+	list := tui.new_list_box(&s.themes)
+	list.id = CMD_TRY
+	return tui.new_pane("Colour theme (Enter tries)", list)
 }
 
 // Destroy after the App, whose widgets use the model.
@@ -83,15 +88,38 @@ theme_screen_destroy :: proc(s: ^Theme_Screen) {
 	tui.list_model_destroy(&s.themes)
 }
 
-// Apply and save a newly chosen theme. Call after every event. False if it
-// could not be saved.
-theme_screen_handle :: proc(s: ^Theme_Screen) -> bool {
-	if s.themes.selected == s.applied {
-		return true
+theme_screen_unsaved :: proc(s: ^Theme_Screen) -> bool {
+	return s.themes.selected != s.saved
+}
+
+// True if another theme is shown than the chosen one.
+theme_screen_untried :: proc(s: ^Theme_Screen) -> bool {
+	return s.themes.selected != s.applied
+}
+
+// Show the chosen theme.
+theme_screen_try :: proc(s: ^Theme_Screen) {
+	if !theme_screen_untried(s) {
+		return
 	}
 	s.applied = s.themes.selected
 	themes := tui.BUILTIN_THEMES
-	theme := themes[s.applied]()
-	tui.app_set_theme(s.app, theme)
-	return s.path == "" || theme_save(s.path, theme.name) == ""
+	tui.app_set_theme(s.app, themes[s.applied]())
+}
+
+// Show the chosen theme and write it to the file. Returns an error message
+// (temp allocated), "" on success.
+theme_screen_save :: proc(s: ^Theme_Screen) -> string {
+	theme_screen_try(s)
+	if !theme_screen_unsaved(s) {
+		return ""
+	}
+	if s.path != "" {
+		themes := tui.BUILTIN_THEMES
+		if error := theme_save(s.path, themes[s.applied]().name); error != "" {
+			return error
+		}
+	}
+	s.saved = s.applied
+	return ""
 }

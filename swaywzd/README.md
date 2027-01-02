@@ -64,7 +64,7 @@ This tab needs the `idle-power.sh` script of this repo's Sway configs, which run
 
 ### Appearance
 
-The colour theme of swaywzd itself, one of those built into `ovisiotui`. Selecting a theme with the arrows or a click applies it and saves it at once; F2 and F5 are not needed. The default is Turbo Vision.
+The colour theme of swaywzd itself, one of those built into `ovisiotui`. As on the other tabs, selecting one changes nothing yet: Enter or F5 tries it, and F2 saves it. Trying it does not need Sway. The default is Turbo Vision.
 
 ## What it changes
 
